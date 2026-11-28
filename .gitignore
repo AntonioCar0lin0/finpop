@@ -1,0 +1,7 @@
+node_modules
+.next
+out
+*.tsbuildinfo
+.env*.local
+# banco de dados JSON local (gerado em runtime)
+.finpop-data

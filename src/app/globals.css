@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Paleta (triplets RGB p/ suportar opacidade no Tailwind) */
+:root {
+  --bg: 247 248 250;
+  --surface: 255 255 255;
+  --surface-2: 241 243 247;
+  --line: 229 231 235;
+  --line-strong: 209 213 219;
+  --fg: 15 23 42;
+  --muted: 100 116 139;
+  --subtle: 148 163 184;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: 9 13 22; /* #090D16 */
+  --surface: 17 24 39; /* #111827 */
+  --surface-2: 24 32 49;
+  --line: 31 41 55; /* #1F2937 */
+  --line-strong: 51 65 85;
+  --fg: 243 244 246;
+  --muted: 156 163 175;
+  --subtle: 107 114 128;
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: rgb(var(--bg));
+  color: rgb(var(--fg));
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgb(139 92 246 / 0.35);
+}
+
+/* Scrollbar discreta */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--line-strong)) transparent;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border-2 border-line bg-surface;
+  }
+  .eyebrow {
+    @apply text-[11px] font-extrabold uppercase tracking-[0.14em] text-muted;
+  }
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Radix slider */
+.slider-root {
+  position: relative;
+  display: flex;
+  align-items: center;
+  user-select: none;
+  touch-action: none;
+  height: 28px;
+}

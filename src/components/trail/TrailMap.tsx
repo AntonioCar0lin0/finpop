@@ -1,0 +1,110 @@
+"use client";
+
+import { motion } from "framer-motion";
+import { ArrowDown, Compass } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
+import { CURRICULUM } from "@/data/curriculum";
+import { PROFILES } from "@/data/profiles";
+import {
+  getActiveLessonId,
+  getNodeStatus,
+  getPhaseStatus,
+  hasRiskTendency,
+  recommendedPhaseIndex,
+} from "@/lib/placement";
+import { useFinPopStore } from "@/store/useFinPopStore";
+import { PhaseSection } from "./PhaseSection";
+
+export function TrailMap() {
+  const profileId = useFinPopStore((s) => s.profile);
+  const completed = useFinPopStore((s) => s.completed);
+  const scores = useFinPopStore((s) => s.scores);
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const profile = PROFILES[profileId];
+  const recIdx = recommendedPhaseIndex(profileId);
+  const activeId = getActiveLessonId(profileId, completed);
+  const riskAlert = hasRiskTendency(profileId, scores);
+
+  const model = useMemo(() => {
+    let g = 0;
+    return CURRICULUM.map((phase, idx) => {
+      const start = g;
+      g += phase.lessons.length;
+      return {
+        phase,
+        idx,
+        start,
+        status: getPhaseStatus(idx, profileId, completed),
+        nodes: phase.lessons.map((l) => getNodeStatus(l.id, idx, profileId, completed, activeId)),
+      };
+    });
+  }, [profileId, completed, activeId]);
+
+  // Ao trocar de perfil ou abrir a trilha: rolar até o nó ativo
+  useEffect(() => {
+    setSelected(null);
+    const target = CURRICULUM[recIdx]?.id;
+    const el = target ? document.getElementById(target) : null;
+    if (!el) return;
+    const t = setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 250);
+    return () => clearTimeout(t);
+  }, [profileId, recIdx]);
+
+  return (
+    <div>
+      {/* Cabeçalho do nivelamento */}
+      <motion.div
+        key={profileId}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="card mb-8 flex items-center gap-4 p-4"
+        style={{ borderColor: `${profile.color}55` }}
+      >
+        <ProfileAvatar id={profileId} size={52} />
+        <div className="min-w-0 flex-1">
+          <p className="eyebrow flex items-center gap-1.5">
+            <Compass className="h-3.5 w-3.5" /> Nivelamento do Diagnóstico Pop
+          </p>
+          <p className="mt-0.5 text-sm font-semibold leading-snug text-muted">
+            Como <b className="text-fg">{profile.character}</b>, sua jornada começa na{" "}
+            <b style={{ color: profile.color }}>{CURRICULUM[recIdx].code}</b>.
+            {recIdx > 0 && " As fases anteriores foram niveladas — revise quando quiser."}
+          </p>
+        </div>
+        <button
+          onClick={() => document.getElementById(CURRICULUM[recIdx].id)?.scrollIntoView({ behavior: "smooth" })}
+          className="focus-ring hidden shrink-0 items-center gap-1 rounded-xl border-2 border-b-4 border-line px-3 py-2 text-xs font-extrabold uppercase text-muted hover:text-fg sm:flex"
+        >
+          Ir <ArrowDown className="h-3.5 w-3.5" />
+        </button>
+      </motion.div>
+
+      <div className="flex flex-col gap-14">
+        {model.map((m) => (
+          <PhaseSection
+            key={m.phase.id}
+            phase={m.phase}
+            phaseIndex={m.idx}
+            globalStart={m.start}
+            status={m.status}
+            nodeStatuses={m.nodes}
+            completed={completed}
+            isRecommended={m.idx === recIdx}
+            showRiskAlert={riskAlert && m.phase.id === "fase-2-5" && m.status !== "COMPLETED"}
+            userProfile={profileId}
+            selectedId={selected}
+            onSelect={setSelected}
+          />
+        ))}
+      </div>
+
+      <div className="mt-16 flex flex-col items-center gap-2 text-center">
+        <span className="text-4xl">🏁</span>
+        <p className="text-sm font-extrabold">Fim da trilha: Liberdade Financeira</p>
+        <p className="max-w-xs text-xs text-muted">Novas unidades em breve: Imposto de Renda, Previdência e Empreendedorismo.</p>
+      </div>
+    </div>
+  );
+}
