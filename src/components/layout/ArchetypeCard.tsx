@@ -82,6 +82,13 @@ export function ArchetypeCard() {
         >
           Ver meu Perfil Pop <ChevronRight className="h-4 w-4" />
         </Link>
+        <Link
+          href="/mentor"
+          className="focus-ring mt-2 flex items-center justify-between rounded-xl bg-pink-500/10 px-2.5 py-2 text-xs font-extrabold uppercase tracking-wide text-pink-400 hover:bg-pink-500/20"
+        >
+          <span>🤖 Tirar dúvida com Mentor IA</span>
+          <ChevronRight className="h-4 w-4" />
+        </Link>
       </div>
     </div>
   );

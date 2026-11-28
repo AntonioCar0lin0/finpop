@@ -49,14 +49,20 @@ export function isPhaseComplete(phaseId: PhaseId, completed: Record<string, Less
   return phase.lessons.every((l) => !!completed[l.id]);
 }
 
-/** Status de cada fase segundo o nivelamento */
+/** Status de cada fase segundo o nivelamento (incluindo Regra Híbrida Anti-Golpe na Fase 2.5) */
 export function getPhaseStatus(
   phaseIndex: number,
   profile: ProfileId,
   completed: Record<string, LessonResult>,
+  scores?: Scores,
 ): PhaseStatus {
+  const phaseId = PHASE_ORDER[phaseIndex];
   const rec = recommendedPhaseIndex(profile);
-  if (isPhaseComplete(PHASE_ORDER[phaseIndex], completed)) return "COMPLETED";
+  if (isPhaseComplete(phaseId, completed)) return "COMPLETED";
+  // Regra Híbrida: se o usuário tem tendência a risco (scores.jordan >= 1), a Fase 2.5 nunca é pulada por diagnóstico
+  if (phaseId === "fase-2-5" && scores && hasRiskTendency(profile, scores)) {
+    return phaseIndex === rec ? "CURRENT" : "UNLOCKED_NEXT";
+  }
   if (phaseIndex < rec) return "SKIPPED_BY_DIAGNOSTIC";
   if (phaseIndex === rec) return "CURRENT";
   return "UNLOCKED_NEXT";
@@ -74,14 +80,35 @@ export function getActiveLessonId(profile: ProfileId, completed: Record<string, 
   return null;
 }
 
+/** Primeiro nó não concluído da Trilha Especial 2.5 quando a Regra Híbrida está ativa */
+export function getRiskActiveLessonId(
+  profile: ProfileId,
+  completed: Record<string, LessonResult>,
+  scores?: Scores,
+): string | null {
+  if (!scores || !hasRiskTendency(profile, scores)) return null;
+  const riskPhase = CURRICULUM.find((p) => p.id === "fase-2-5");
+  if (!riskPhase) return null;
+  for (const l of riskPhase.lessons) {
+    if (!completed[l.id]) return l.id;
+  }
+  return null;
+}
+
 export function getNodeStatus(
   lessonId: string,
   phaseIndex: number,
   profile: ProfileId,
   completed: Record<string, LessonResult>,
   activeId: string | null,
+  scores?: Scores,
 ): NodeStatus {
   if (completed[lessonId]) return "completed";
+  const phaseId = PHASE_ORDER[phaseIndex];
+  const riskActiveId = getRiskActiveLessonId(profile, completed, scores);
+  if (phaseId === "fase-2-5" && riskActiveId) {
+    return lessonId === riskActiveId ? "active" : "locked";
+  }
   if (phaseIndex < recommendedPhaseIndex(profile)) return "skipped";
   if (lessonId === activeId) return "active";
   return "locked";
@@ -91,9 +118,17 @@ export function canOpenLesson(
   lessonId: string,
   profile: ProfileId,
   completed: Record<string, LessonResult>,
+  scores?: Scores,
 ): boolean {
   const phaseIndex = CURRICULUM.findIndex((p) => p.lessons.some((l) => l.id === lessonId));
   if (phaseIndex < 0) return false;
-  const status = getNodeStatus(lessonId, phaseIndex, profile, completed, getActiveLessonId(profile, completed));
+  const status = getNodeStatus(
+    lessonId,
+    phaseIndex,
+    profile,
+    completed,
+    getActiveLessonId(profile, completed),
+    scores,
+  );
   return status !== "locked";
 }

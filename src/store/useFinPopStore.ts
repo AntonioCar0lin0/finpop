@@ -29,6 +29,7 @@ interface WeeklyState {
   lessons: number;
   bosses: number;
   xp: number;
+  claimed?: string[];
 }
 
 export interface LessonOutcome {
@@ -72,6 +73,7 @@ interface FinPopActions {
   markSimulatorUsed: () => void;
   togglePractical: () => void;
   claimMission: (id: DailyMissionId) => void;
+  claimWeeklyMission: (id: string) => void;
   rollover: () => void;
   resetProgress: () => void;
   resetAll: () => void;
@@ -245,6 +247,21 @@ export const useFinPopStore = create<FinPopState>()(
           coins: s.coins + (m.reward.coins ?? 0),
           daily: { ...s.daily, claimed: [...s.daily.claimed, id] },
           weekly: { ...s.weekly, xp: s.weekly.xp + xp },
+        });
+      },
+
+      claimWeeklyMission: (id) => {
+        const s = get();
+        const claimed = s.weekly.claimed ?? [];
+        if (claimed.includes(id)) return;
+        set({
+          xp: s.xp + 30,
+          coins: s.coins + 50,
+          weekly: {
+            ...s.weekly,
+            xp: s.weekly.xp + 30,
+            claimed: [...claimed, id],
+          },
         });
       },
 

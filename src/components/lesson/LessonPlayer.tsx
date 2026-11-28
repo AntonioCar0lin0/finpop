@@ -1,15 +1,17 @@
 "use client";
 
 import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
-import { CheckCircle2, Flag, Gem, Heart, HeartCrack, Target, Timer, X, XCircle, Zap } from "lucide-react";
+import { Bot, CheckCircle2, Flag, Gem, Heart, HeartCrack, Lightbulb, Loader2, Sparkles, Target, Timer, X, XCircle, Zap } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FormattedAiText } from "@/components/mentor/MentorView";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { findLesson } from "@/data/curriculum";
 import { PROFILES } from "@/data/profiles";
+import type { AiLessonContext, AiResponsePayload } from "@/lib/ai-mentor";
 import { burst, celebrate } from "@/lib/confetti";
 import { checkAnswer, correctAnswerText, EXERCISE_LABEL, isAnswerReady } from "@/lib/exercise";
 import { canOpenLesson } from "@/lib/placement";
@@ -25,6 +27,9 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
   const found = useMemo(() => findLesson(lessonId), [lessonId]);
 
   const profile = useFinPopStore((s) => s.profile);
+  const scores = useFinPopStore((s) => s.scores);
+  const userName = useFinPopStore((s) => s.name);
+  const xp = useFinPopStore((s) => s.xp);
   const completed = useFinPopStore((s) => s.completed);
   const hearts = useFinPopStore((s) => s.hearts);
   const coins = useFinPopStore((s) => s.coins);
@@ -32,7 +37,7 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
   const refillHearts = useFinPopStore((s) => s.refillHearts);
   const completeLesson = useFinPopStore((s) => s.completeLesson);
 
-  const [allowed] = useState(() => canOpenLesson(lessonId, profile, completed));
+  const [allowed] = useState(() => canOpenLesson(lessonId, profile, completed, scores));
   const [queue, setQueue] = useState<Exercise[]>(() => found?.lesson.exercises ?? []);
   const [pos, setPos] = useState(0);
   const [response, setResponse] = useState<ExerciseResponse>(null);
@@ -44,6 +49,9 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
   const [gameOver, setGameOver] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   const [praise, setPraise] = useState(PRAISE[0]);
+  const [aiHint, setAiHint] = useState<string | null>(null);
+  const [aiExplain, setAiExplain] = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState<"hint" | "explain" | null>(null);
   const startedAt = useRef(Date.now());
   const shake = useAnimationControls();
 
@@ -92,7 +100,68 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
     setPos((p) => p + 1);
     setResponse(null);
     setVerdict(null);
+    setAiHint(null);
+    setAiExplain(null);
   }, [verdict, found, pos, queue.length, completeLesson, lessonId, mistakes]);
+
+  const askLessonAi = useCallback(
+    async (mode: "lesson_hint" | "lesson_explain") => {
+      if (!current || !found || aiLoading) return;
+      setAiLoading(mode === "lesson_hint" ? "hint" : "explain");
+
+      const formatUserResponse = (): string => {
+        if (response === null || response === undefined) return "";
+        if (current.type === "MYTH_OR_TRUTH") return response ? "É VERDADE" : "É MITO";
+        if ("options" in current) {
+          if (Array.isArray(response)) {
+            return response.map((id) => current.options.find((o) => o.id === id)?.text ?? id).join(" + ");
+          }
+          return current.options.find((o) => o.id === response)?.text ?? String(response);
+        }
+        return String(response);
+      };
+
+      const lessonContext: AiLessonContext = {
+        lessonId,
+        lessonTitle: found.lesson.title,
+        exerciseId: current.id,
+        exerciseType: current.type,
+        prompt: current.prompt,
+        context: current.context,
+        statement: current.type === "MYTH_OR_TRUTH" ? current.statement : undefined,
+        options: "options" in current ? current.options.map((o) => o.text) : undefined,
+        userResponseText: formatUserResponse(),
+        correctAnswerText: correctAnswerText(current),
+        verdict,
+        explanation: current.explanation,
+        breakdown: current.type === "IMPACT_CALCULATOR_CHOICE" ? current.breakdown : undefined,
+      };
+
+      try {
+        const res = await fetch("/api/ai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode,
+            profileId: profile,
+            userName,
+            xp,
+            scores,
+            lessonContext,
+          }),
+        });
+        const data = (await res.json()) as AiResponsePayload;
+        if (mode === "lesson_hint") setAiHint(data.reply);
+        else setAiExplain(data.reply);
+      } catch {
+        if (mode === "lesson_hint") setAiHint("💡 Compare o impacto no seu orçamento de longo prazo antes de confirmar!");
+        else setAiExplain("🤖 Revise a explicação acima: o segredo é colocar os juros compostos para trabalhar a seu favor.");
+      } finally {
+        setAiLoading(null);
+      }
+    },
+    [current, found, aiLoading, response, lessonId, verdict, profile, userName, xp, scores],
+  );
 
   // Enter = verificar / continuar
   useEffect(() => {
@@ -191,6 +260,35 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
             <motion.div animate={shake}>
               <ExerciseView exercise={current} response={response} onChange={(r) => !verdict && setResponse(r)} verdict={verdict} />
             </motion.div>
+
+            {/* ── Ajuda Socrática com IA durante o exercício ── */}
+            {!verdict && (
+              <div className="mt-5">
+                {!aiHint ? (
+                  <button
+                    type="button"
+                    disabled={aiLoading === "hint"}
+                    onClick={() => void askLessonAi("lesson_hint")}
+                    className="focus-ring inline-flex items-center gap-2 rounded-xl border-2 border-b-4 border-pink-500/40 bg-pink-500/10 px-3.5 py-2 text-xs font-extrabold uppercase tracking-wide text-pink-400 transition-colors hover:bg-pink-500/20 disabled:opacity-50"
+                  >
+                    {aiLoading === "hint" ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Lightbulb className="h-4 w-4" />
+                    )}
+                    <span>{aiLoading === "hint" ? "FinBot pensando..." : "Pedir Dica da IA"}</span>
+                  </button>
+                ) : (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="rounded-2xl border-2 border-pink-500/40 bg-pink-500/10 p-4"
+                  >
+                    <FormattedAiText text={aiHint} />
+                  </motion.div>
+                )}
+              </div>
+            )}
           </motion.div>
         </AnimatePresence>
       </main>
@@ -235,6 +333,38 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
                     </ul>
                   )}
                   <p className="mt-2 text-sm leading-relaxed text-fg/85">{current.explanation}</p>
+
+                  {/* ── Botão Estilo Duolingo Max: Explicar minha resposta com IA ── */}
+                  <div className="mt-3">
+                    {!aiExplain ? (
+                      <button
+                        type="button"
+                        disabled={aiLoading === "explain"}
+                        onClick={() => void askLessonAi("lesson_explain")}
+                        className="focus-ring inline-flex items-center gap-1.5 rounded-xl border-2 border-violet-500/50 bg-violet-500/15 px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide text-violet-300 transition-colors hover:bg-violet-500/25 disabled:opacity-50"
+                      >
+                        {aiLoading === "explain" ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Bot className="h-3.5 w-3.5" />
+                        )}
+                        <span>
+                          {aiLoading === "explain"
+                            ? "Personalizando explicação..."
+                            : `Explicar com IA (${PROFILES[profile].character})`}
+                        </span>
+                        <Sparkles className="h-3 w-3" />
+                      </button>
+                    ) : (
+                      <motion.div
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="mt-2 rounded-xl border border-violet-500/40 bg-background/80 p-3 text-fg"
+                      >
+                        <FormattedAiText text={aiExplain} />
+                      </motion.div>
+                    )}
+                  </div>
                 </div>
               </motion.div>
             ) : (

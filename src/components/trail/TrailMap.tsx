@@ -1,8 +1,10 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowDown, Compass } from "lucide-react";
+import { ArrowDown, Bot, Compass } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { DailyMissions } from "@/components/layout/DailyMissions";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { CURRICULUM } from "@/data/curriculum";
 import { PROFILES } from "@/data/profiles";
@@ -36,11 +38,11 @@ export function TrailMap() {
         phase,
         idx,
         start,
-        status: getPhaseStatus(idx, profileId, completed),
-        nodes: phase.lessons.map((l) => getNodeStatus(l.id, idx, profileId, completed, activeId)),
+        status: getPhaseStatus(idx, profileId, completed, scores),
+        nodes: phase.lessons.map((l) => getNodeStatus(l.id, idx, profileId, completed, activeId, scores)),
       };
     });
-  }, [profileId, completed, activeId]);
+  }, [profileId, completed, activeId, scores]);
 
   // Ao trocar de perfil ou abrir a trilha: rolar até o nó ativo
   useEffect(() => {
@@ -73,13 +75,27 @@ export function TrailMap() {
             {recIdx > 0 && " As fases anteriores foram niveladas — revise quando quiser."}
           </p>
         </div>
-        <button
-          onClick={() => document.getElementById(CURRICULUM[recIdx].id)?.scrollIntoView({ behavior: "smooth" })}
-          className="focus-ring hidden shrink-0 items-center gap-1 rounded-xl border-2 border-b-4 border-line px-3 py-2 text-xs font-extrabold uppercase text-muted hover:text-fg sm:flex"
-        >
-          Ir <ArrowDown className="h-3.5 w-3.5" />
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <Link
+            href="/mentor"
+            className="focus-ring flex items-center gap-1.5 rounded-xl border-2 border-b-4 border-pink-500/40 bg-pink-500/10 px-3 py-2 text-xs font-extrabold uppercase text-pink-400 hover:bg-pink-500/20"
+            title="Tirar dúvidas com o FinBot IA"
+          >
+            <Bot className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Mentor IA</span>
+          </Link>
+          <button
+            onClick={() => document.getElementById(CURRICULUM[recIdx].id)?.scrollIntoView({ behavior: "smooth" })}
+            className="focus-ring hidden shrink-0 items-center gap-1 rounded-xl border-2 border-b-4 border-line px-3 py-2 text-xs font-extrabold uppercase text-muted hover:text-fg sm:flex"
+          >
+            Ir <ArrowDown className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </motion.div>
+
+      {/* Visível no Mobile / Tablet / Notebooks menores (< 1280px) onde a RightSidebar fica oculta */}
+      <div className="mb-8 xl:hidden">
+        <DailyMissions />
+      </div>
 
       <div className="flex flex-col gap-14">
         {model.map((m) => (

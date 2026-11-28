@@ -1,12 +1,14 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { BookOpen, CalendarDays, Crown, Flame, Gem, Lock, Medal, Zap } from "lucide-react";
+import { BookOpen, CalendarDays, Check, Crown, Flame, Gem, Gift, Lock, Medal, Zap } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { DailyMissions } from "@/components/layout/DailyMissions";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { ACHIEVEMENTS, LEAGUE_SEED, WEEKLY_MISSIONS } from "@/data/gamification";
 import { ALL_LESSONS } from "@/data/curriculum";
 import { PROFILES } from "@/data/profiles";
+import { burst } from "@/lib/confetti";
 import { cn } from "@/lib/utils";
 import { getUnlockedAchievements, useFinPopStore } from "@/store/useFinPopStore";
 
@@ -80,6 +82,11 @@ export function AchievementsView() {
         })}
       </div>
 
+      {/* ── Missões do Dia (visível em telas < xl onde a RightSidebar está oculta) ── */}
+      <div className="xl:hidden">
+        <DailyMissions />
+      </div>
+
       {/* ── Missões da semana ── */}
       <section className="card p-5">
         <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold">
@@ -89,6 +96,7 @@ export function AchievementsView() {
           {WEEKLY_MISSIONS.map((m) => {
             const v = Math.min(metric(m.metric), m.target);
             const complete = v >= m.target;
+            const claimed = (state.weekly.claimed ?? []).includes(m.id);
             return (
               <li key={m.id} className="flex items-center gap-4">
                 <div className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl", complete ? "bg-amber-500/15" : "bg-surface-2")}>
@@ -96,14 +104,32 @@ export function AchievementsView() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                    <p className="truncate text-sm font-extrabold">{m.title}</p>
+                    <p className={cn("truncate text-sm font-extrabold", claimed && "text-muted line-through")}>{m.title}</p>
                     <span className="shrink-0 text-xs font-extrabold tabular-nums text-muted">
                       {v}/{m.target}
                     </span>
                   </div>
                   <ProgressBar value={(v / m.target) * 100} color={complete ? "#F59E0B" : "#8B5CF6"} height={12} label={m.title} />
-                  <p className="mt-1 text-[11px] font-bold text-amber-500">Recompensa: {m.reward}</p>
+                  <p className="mt-1 text-[11px] font-bold text-amber-500">Recompensa: {m.reward} (+30 XP · +50 💎)</p>
                 </div>
+                {complete && !claimed && (
+                  <motion.button
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    onClick={() => {
+                      state.claimWeeklyMission(m.id);
+                      burst(["#F59E0B", "#10B981", "#0EA5E9"]);
+                    }}
+                    className="focus-ring flex shrink-0 items-center gap-1 rounded-lg border-b-2 border-amber-700 bg-amber-500 px-2.5 py-1.5 text-[10px] font-extrabold uppercase text-white active:translate-y-0.5 active:border-b-0"
+                  >
+                    <Gift className="h-3.5 w-3.5" /> Resgatar
+                  </motion.button>
+                )}
+                {claimed && (
+                  <span className="flex shrink-0 items-center gap-1 rounded-lg bg-emerald-500/15 px-2 py-1 text-[10px] font-extrabold uppercase text-emerald-500">
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} /> Resgatado
+                  </span>
+                )}
               </li>
             );
           })}

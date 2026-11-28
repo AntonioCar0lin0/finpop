@@ -1,9 +1,12 @@
 import { promises as fs } from "fs";
+import os from "os";
 import path from "path";
 
 // ─────────────────────────────────────────────────────────────
 // Banco de dados JSON local (zero configuração).
-// Persistido em .finpop-data/db.json na raiz do projeto.
+// Persistido em .finpop-data/db.json na raiz do projeto,
+// com fallback automático para os.tmpdir() em ambientes serverless
+// (ex.: Vercel) e tolerância a locks do OneDrive no Windows.
 // ─────────────────────────────────────────────────────────────
 
 export interface ProgressRecord {
@@ -24,27 +27,56 @@ interface DB {
   users: Record<string, ProgressRecord>;
 }
 
-const DIR = path.join(process.cwd(), ".finpop-data");
-const FILE = path.join(DIR, "db.json");
+const LOCAL_DIR = path.join(process.cwd(), ".finpop-data");
+const TMP_DIR = path.join(os.tmpdir(), ".finpop-data");
+let activeDir = LOCAL_DIR;
 
 let queue: Promise<unknown> = Promise.resolve();
 
-async function read(): Promise<DB> {
+async function readFromFile(dir: string): Promise<DB | null> {
   try {
-    const raw = await fs.readFile(FILE, "utf8");
+    const raw = await fs.readFile(path.join(dir, "db.json"), "utf8");
     const parsed = JSON.parse(raw) as DB;
     if (parsed && parsed.users) return parsed;
   } catch {
-    /* primeiro acesso */
+    /* arquivo ainda não existe */
+  }
+  return null;
+}
+
+async function read(): Promise<DB> {
+  const primary = await readFromFile(activeDir);
+  if (primary) return primary;
+  if (activeDir !== LOCAL_DIR) {
+    const fallback = await readFromFile(LOCAL_DIR);
+    if (fallback) return fallback;
   }
   return { version: 1, users: {} };
 }
 
+async function writeToDir(dir: string, payload: string) {
+  await fs.mkdir(dir, { recursive: true });
+  const file = path.join(dir, "db.json");
+  const tmp = `${file}.${process.pid}.tmp`;
+  try {
+    await fs.writeFile(tmp, payload, "utf8");
+    await fs.rename(tmp, file);
+  } catch {
+    // No Windows + OneDrive, fs.rename pode falhar com EPERM se o arquivo estiver em sync
+    await fs.rm(tmp, { force: true }).catch(() => undefined);
+    await fs.writeFile(file, payload, "utf8");
+  }
+}
+
 async function write(db: DB) {
-  await fs.mkdir(DIR, { recursive: true });
-  const tmp = `${FILE}.${process.pid}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(db, null, 2), "utf8");
-  await fs.rename(tmp, FILE);
+  const payload = JSON.stringify(db, null, 2);
+  try {
+    await writeToDir(activeDir, payload);
+  } catch {
+    // Em ambientes read-only (como Vercel), faz fallback automático para /tmp
+    activeDir = TMP_DIR;
+    await writeToDir(activeDir, payload);
+  }
 }
 
 /** Serializa escritas para evitar condição de corrida */
