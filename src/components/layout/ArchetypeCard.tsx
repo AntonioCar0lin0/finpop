@@ -7,12 +7,15 @@ import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { getEvolution, PROFILES } from "@/data/profiles";
 import { useFinPopStore } from "@/store/useFinPopStore";
-import { ProfileChips } from "./DemoSwitcher";
+import { CHARACTERS, ARCHETYPES } from "@/data/archetypes-v2";
 
 export function ArchetypeCard() {
   const profileId = useFinPopStore((s) => s.profile);
   const xp = useFinPopStore((s) => s.xp);
   const source = useFinPopStore((s) => s.source);
+  const diagnostic = useFinPopStore(s=>s.diagnostic);
+  const primary = CHARACTERS.find(c=>c.id===diagnostic?.matches[0]?.id);
+  const archetype = ARCHETYPES.find(a=>a[0]===primary?.archetype);
   const p = PROFILES[profileId];
   const evo = getEvolution(p, xp);
 
@@ -40,12 +43,12 @@ export function ArchetypeCard() {
             className="mt-3 flex items-center gap-4"
           >
             <div className="animate-float">
-              <ProfileAvatar id={profileId} size={60} />
+              {primary ? <span className="text-4xl" aria-hidden>✨</span> : <ProfileAvatar id={profileId} size={60} />}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-lg font-extrabold">{p.character}</p>
+              <p className="truncate text-lg font-extrabold">{primary?.name ?? p.character}</p>
               <p className="truncate text-xs font-bold" style={{ color: p.color }}>
-                {p.archetype}
+                {archetype?.[1] ?? p.archetype}
               </p>
             </div>
           </motion.div>
@@ -75,7 +78,7 @@ export function ArchetypeCard() {
         <p className="mb-3 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-muted">
           <GraduationCap className="h-3.5 w-3.5 text-violet-400" /> Simular outro perfil
         </p>
-        <ProfileChips size={38} />
+        <Link href="/perfil" className="text-sm font-bold text-violet-400">Explorar todos os personagens →</Link>
         <Link
           href="/perfil"
           className="focus-ring mt-4 flex items-center justify-between rounded-xl px-1 text-xs font-extrabold uppercase tracking-wide text-violet-400 hover:text-violet-300"
