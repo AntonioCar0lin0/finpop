@@ -5,6 +5,8 @@ import { AlertTriangle, ArrowLeft, ArrowRight, GraduationCap, Sparkles, X } from
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { MultiverseQuestions, MultiverseResult } from "./Multiverse";
+import { createDiagnostic, type Preferences } from "@/lib/diagnostic-v2";
 import { Logo } from "@/components/brand/Logo";
 import { PopRadar } from "@/components/profile/PopRadar";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
@@ -19,7 +21,7 @@ import { PROFILE_IDS, type ProfileId } from "@/lib/types";
 import { cn, seededShuffle } from "@/lib/utils";
 import { useFinPopStore } from "@/store/useFinPopStore";
 
-type Step = "intro" | "quiz" | "analyzing" | "result";
+type Step = "intro" | "quiz" | "culture" | "analyzing" | "result";
 
 export function DiagnosticFlow() {
   const router = useRouter();
@@ -51,14 +53,17 @@ export function DiagnosticFlow() {
       busy.current = false;
       if (idx < QUIZ.length - 1) setIdx(idx + 1);
       else {
-        const final = next as ProfileId[];
-        setStep("analyzing");
-        setTimeout(() => {
-          setWinner(completeQuiz(final));
-          setStep("result");
-        }, 2200);
+        setStep("culture");
       }
     }, 320);
+  };
+
+  const finish = (choices: number[], preferences: Preferences) => {
+    const final = answers as ProfileId[];
+    const diagnostic = createDiagnostic(final, choices, preferences);
+    setStep("analyzing");
+    setWinner(completeQuiz(final, diagnostic));
+    setStep("result");
   };
 
   return (
@@ -89,6 +94,7 @@ export function DiagnosticFlow() {
               onBack={() => (idx === 0 ? setStep("intro") : setIdx(idx - 1))}
             />
           )}
+          {step === "culture" && <MultiverseQuestions key="culture" onFinish={finish} onBack={() => setStep("quiz")} />}
           {step === "analyzing" && <Analyzing key="analyzing" answers={answers as ProfileId[]} />}
           {step === "result" && winner && <Result key="result" winner={winner} answers={answers as ProfileId[]} />}
         </AnimatePresence>
@@ -155,7 +161,7 @@ function Intro({
           Qual personagem pop <span className="bg-gradient-to-r from-violet-400 via-pink-400 to-amber-400 bg-clip-text text-transparent">controla o seu dinheiro?</span>
         </h1>
         <p className="mt-4 max-w-md text-[15px] text-muted">
-          7 perguntas rápidas e sinceras. A gente descobre seu arquétipo financeiro e monta uma trilha sob medida —
+          Perguntas financeiras e culturais para descobrir seu multiverso e montar uma trilha sob medida —
           sem você perder tempo com o que já sabe.
         </p>
 
@@ -345,6 +351,7 @@ function Analyzing({ answers }: { answers: ProfileId[] }) {
 
 // ── Resultado ────────────────────────────────────────────────
 function Result({ winner, answers }: { winner: ProfileId; answers: ProfileId[] }) {
+  const diagnostic = useFinPopStore((s) => s.diagnostic);
   const p = PROFILES[winner];
   const scores = computeScores(answers);
   const phase = getPhase(p.recommendedPhaseId);
@@ -357,7 +364,8 @@ function Result({ winner, answers }: { winner: ProfileId; answers: ProfileId[] }
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center py-10 text-center">
-      <p className="eyebrow text-violet-400">Seu Perfil Pop é...</p>
+      {diagnostic && <MultiverseResult diagnostic={diagnostic} />}
+      <p className="eyebrow mt-8 text-violet-400">Seu perfil educacional de referência</p>
       <motion.div
         initial={{ scale: 0, rotate: -30 }}
         animate={{ scale: 1, rotate: 0 }}
