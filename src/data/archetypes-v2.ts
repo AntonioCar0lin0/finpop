@@ -1,0 +1,130 @@
+// Catálogo editorial inicial. Pontuações são hipóteses, não medidas psicológicas.
+export const AXES = ["impulse", "pixChaos", "riskAppetite", "spendingAversion", "strategy"] as const;
+export type Axis = typeof AXES[number];
+export type FinancialScores = Record<Axis, number>;
+export const ARCHETYPES = [
+  ["luxurious","Luxuoso","status",[80,50,30,15,40]],
+  ["emotional","Comprador emocional","reward",[95,65,30,10,25]],
+  ["hedonist","Hedonista","experiences",[75,55,45,15,35]],
+  ["chaotic","Caótico do Pix","avoidance",[65,95,40,25,15]],
+  ["survivor","Sobrevivente criativo","necessity",[30,45,35,65,65]],
+  ["frugal","Econômico extremo","saving",[10,15,15,95,80]],
+  ["accumulator","Acumulador","security",[15,15,25,85,90]],
+  ["gambler","Atalhos arriscados","quickReturn",[85,65,95,20,25]],
+  ["entrepreneur","Empreendedor","business",[35,30,70,40,80]],
+  ["strategist","Estrategista","planning",[15,10,35,50,95]],
+  ["balanced","Equilibrado","balance",[30,20,35,40,85]],
+  ["provider","Provedor","family",[35,30,25,55,70]],
+  ["dreamer","Sonhador","goals",[25,20,35,60,90]],
+  ["detached","Desapegado","simplicity",[20,35,25,60,50]],
+  ["ambitious","Ambicioso","growth",[40,25,65,35,85]],
+] as const;
+export type ArchetypeId = typeof ARCHETYPES[number][0];
+export type Motivation = typeof ARCHETYPES[number][2];
+export type Media = "series" | "films" | "anime" | "animation" | "books" | "br" | "internet" | "people";
+export interface Character {
+  id: string; name: string; universe: string; media: Media;
+  archetype: ArchetypeId; secondary: ArchetypeId[];
+  age: [number,number]; traits: FinancialScores;
+  evidence: "canonical" | "analogy" | "publicPersona" | "meme";
+  tagline: string; behavior: string;
+  review: "pending";
+}
+export const vector = (v: readonly number[]): FinancialScores => Object.fromEntries(AXES.map((a,i)=>[a,v[i]])) as FinancialScores;
+type Entry = [string,string,Media,ArchetypeId,ArchetypeId[],number,number,Character["evidence"],string,string];
+const entries: Entry[] = [
+["Hanna Marin","Pretty Little Liars","series","luxurious",["emotional"],18,35,"analogy","Seu cartão precisa de um grupo de apoio.","Moda e pertencimento."],
+["Blair Waldorf","Gossip Girl","series","luxurious",["ambitious"],18,40,"analogy","Seu orçamento não foi convidado para o Upper East Side.","Luxo e posição social."],
+["Regina George","Meninas Malvadas","films","luxurious",["emotional"],16,40,"analogy","Nas quartas usamos rosa; a fatura não perdoa.","Imagem e status."],
+["Carrie Bradshaw","Sex and the City","series","luxurious",["hedonist"],25,65,"canonical","Sua reserva de emergência tem salto alto.","Gastos com moda e sapatos."],
+["Sharpay Evans","High School Musical","films","luxurious",["ambitious"],16,35,"analogy","Até suas despesas têm figurino.","Extravagância e protagonismo."],
+["London Tipton","Zack & Cody","series","luxurious",[],16,35,"canonical","Mentalidade de herdeira, saldo de estagiária.","Consumo sem percepção de limites."],
+["Rachel Green","Friends","series","luxurious",["ambitious"],20,55,"canonical","Independência financeira sem abrir mão do look.","Moda e autonomia profissional."],
+["Rebecca Bloomwood","Becky Bloom","films","emotional",["luxurious","chaotic"],18,50,"canonical","Desconto não é lucro se você não precisava comprar.","Compras e dívidas."],
+["Lorelai Gilmore","Gilmore Girls","series","emotional",["hedonist"],18,50,"analogy","Seu fundo de emergência virou cappuccino.","Pequenos prazeres e conforto."],
+["Donna Meagle","Parks and Recreation","series","emotional",["hedonist"],20,50,"analogy","Seu orçamento tem um feriado chamado eu mereço.","Autorrecompensa."],
+["Homer Simpson","Os Simpsons","animation","emotional",["hedonist","chaotic"],16,80,"canonical","O cérebro disse não; o donut disse sim.","Gratificação imediata."],
+["Joey Tribbiani","Friends","series","hedonist",["chaotic"],18,55,"canonical","Não divide comida, mas divide a conta em 12 vezes.","Comida e diversão."],
+["Luffy","One Piece","anime","hedonist",["detached"],13,45,"analogy","O verdadeiro tesouro é a aventura.","Comida, liberdade e aventuras."],
+["Barney Stinson","How I Met Your Mother","series","hedonist",["luxurious"],20,50,"analogy","Sua sexta custa uma segunda inteira de trabalho.","Experiências extravagantes."],
+["Pumba","O Rei Leão","animation","hedonist",["detached"],13,80,"analogy","Hakuna Matata até chegar a fatura.","Foco no presente."],
+["Usagi Tsukino","Sailor Moon","anime","hedonist",["emotional"],13,45,"analogy","Em nome da Lua, vou parcelar você.","Diversão e indulgências."],
+["Jake Peralta","Brooklyn Nine-Nine","series","chaotic",["emotional"],18,45,"canonical","Investiga crimes, mas não o extrato.","Dívidas e desorganização."],
+["Michael Scott","The Office","series","chaotic",["emotional"],20,55,"canonical","Declarar falência em voz alta não resolve.","Despesas e dificuldades financeiras."],
+["Agostinho Carrara","A Grande Família","br","chaotic",["entrepreneur","gambler"],20,75,"canonical","Dessa vez o esquema vai dar certo.","Negócios improvisados."],
+["Peter Parker","Marvel","films","survivor",["provider"],13,60,"canonical","Grandes boletos trazem grandes responsabilidades.","Renda limitada e responsabilidades."],
+["Nick Miller","New Girl","series","chaotic",["detached"],18,45,"canonical","Seus boletos viraram documentos históricos.","Evita burocracia financeira."],
+["Fry","Futurama","animation","chaotic",["hedonist"],18,50,"analogy","Nem mil anos resolveram seu orçamento.","Decisões imediatistas."],
+["João Grilo","O Auto da Compadecida","br","survivor",["entrepreneur"],13,80,"canonical","R$20, três contatos e uma ideia.","Criatividade diante da escassez."],
+["Seu Madruga","Chaves","series","survivor",["chaotic"],13,80,"canonical","O plano começa depois que Seu Barriga vai embora.","Trabalho ocasional e aluguel atrasado."],
+["Chris","Todo Mundo Odeia o Chris","series","survivor",["dreamer"],13,55,"canonical","Seu orçamento é pequeno; as responsabilidades não.","Trabalho e recursos limitados."],
+["Katniss Everdeen","Jogos Vorazes","books","survivor",["provider","strategist"],13,45,"canonical","Seu orçamento joga no modo sobrevivência.","Proteção da família e recursos escassos."],
+["Meg March","Mulherzinhas","books","survivor",["balanced"],16,65,"canonical","Uma vida bonita que caiba nas contas.","Desejos e recursos limitados."],
+["Julius Rock","Todo Mundo Odeia o Chris","series","frugal",["provider","accumulator"],13,80,"canonical","Você não apaga a luz. Protege o patrimônio.","Calcula desperdícios e sustenta a família."],
+["Seu Siriguejo","Bob Esponja","animation","frugal",["accumulator"],13,55,"canonical","Se respirar fosse cobrado, você prenderia o ar.","Economia extrema."],
+["Ron Swanson","Parks and Recreation","series","frugal",["detached"],20,55,"analogy","Compra ideal: uma vez a cada 30 anos.","Simplicidade e bens duráveis."],
+["Lineu Silva","A Grande Família","br","frugal",["balanced","provider"],25,80,"canonical","Pede nota fiscal até de presente.","Prudência doméstica."],
+["Sheldon Cooper","The Big Bang Theory","series","frugal",["strategist"],18,60,"canonical","Seu dinheiro tem contrato de convivência.","Controle e reservas."],
+["Nami","One Piece","anime","accumulator",["frugal","strategist"],13,45,"canonical","Até favor pode ter taxa administrativa.","Negocia e protege recursos."],
+["Tio Patinhas","DuckTales","animation","accumulator",["frugal","entrepreneur"],13,80,"canonical","Seu lazer é conferir os rendimentos.","Acumulação e frugalidade."],
+["Ebenezer Scrooge","Um Conto de Natal","books","accumulator",["frugal"],18,80,"canonical","Seu dinheiro está vivendo melhor que você.","Acumulação e avareza inicial."],
+["Smaug","O Hobbit","books","accumulator",[],16,60,"analogy","Sua reserva precisa de uma montanha.","Proteção de tesouros."],
+["Mr. Burns","Os Simpsons","animation","accumulator",["ambitious"],18,80,"canonical","Sua meta é comprar a cidade.","Riqueza e poder."],
+["Seong Gi-hun","Round 6","series","gambler",["survivor"],18,55,"canonical","Seu dinheiro precisa sair do tudo ou nada.","Dívidas e apostas."],
+["Kaiji Itō","Kaiji","anime","gambler",["survivor"],18,45,"canonical","Sua estratégia não pode depender da próxima rodada.","Apostas e dívidas."],
+["Yumeko Jabami","Kakegurui","anime","gambler",[],18,35,"canonical","Você procura adrenalina, não rendimento.","Emoção do risco."],
+["Jordan Belfort (ficção)","O Lobo de Wall Street","films","gambler",["ambitious"],18,55,"canonical","Retorno alto não substitui gestão de risco.","Atalhos e operações fraudulentas."],
+["Howard Ratner","Joias Brutas","films","gambler",["chaotic"],18,55,"canonical","Não tente recuperar tudo na próxima rodada.","Apostas sucessivas."],
+["Tiana","A Princesa e o Sapo","animation","entrepreneur",["dreamer","strategist"],13,55,"canonical","Enquanto pedem desejos, você monta um plano de negócios.","Trabalho e poupança para abrir restaurante."],
+["Tom Haverford","Parks and Recreation","series","entrepreneur",["luxurious","emotional"],20,55,"canonical","Seu hobby é monetizar hobbies.","Cria marcas e projetos."],
+["Fred Weasley","Harry Potter","books","entrepreneur",["ambitious"],13,50,"canonical","Até uma brincadeira vira negócio.","Criação de loja de produtos mágicos."],
+["George Weasley","Harry Potter","books","entrepreneur",["ambitious"],13,50,"canonical","Seu plano de negócios tem senso de humor.","Criação de loja de produtos mágicos."],
+["Carly Shay","iCarly","series","entrepreneur",[],13,40,"analogy","Renda extra começa com uma câmera e uma ideia.","Produção de conteúdo."],
+["Bob Belcher","Bob's Burgers","animation","entrepreneur",["provider"],18,55,"canonical","Faturamento precisa acompanhar a paixão.","Negócio próprio e margens apertadas."],
+["Hermione Granger","Harry Potter","books","strategist",["dreamer"],13,55,"analogy","Você leu todos os termos antes de aceitar.","Preparação e pesquisa."],
+["Amy Santiago","Brooklyn Nine-Nine","series","strategist",["balanced"],18,50,"analogy","Sua planilha tem índice remissivo.","Organização e planejamento."],
+["Monica Geller","Friends","series","strategist",["balanced"],18,60,"analogy","Seus gastos estão em ordem alfabética.","Organização meticulosa."],
+["Senku Ishigami","Dr. Stone","anime","strategist",["entrepreneur"],13,40,"analogy","Você testa a hipótese antes de investir.","Planejamento científico."],
+["Shikamaru Nara","Naruto","anime","strategist",["detached"],13,45,"analogy","Até seu dinheiro precisa trabalhar com eficiência.","Antecipação e eficiência."],
+["Batman","DC","films","strategist",["ambitious"],13,80,"analogy","Sua reserva tem uma reserva.","Planos de contingência."],
+["Raymond Holt","Brooklyn Nine-Nine","series","strategist",["frugal"],18,55,"analogy","Sua maior emoção é um orçamento aprovado.","Disciplina e racionalidade."],
+["Chandler Bing","Friends","series","balanced",["provider"],18,60,"canonical","Reserva financeira e sarcasmo de emergência.","Poupança e apoio a amigos."],
+["Ben Wyatt","Parks and Recreation","series","balanced",["strategist"],20,55,"canonical","Diversão no orçamento também é planejamento.","Contabilidade e interesses pessoais."],
+["Claire Dunphy","Modern Family","series","balanced",["provider"],20,65,"analogy","Férias sem financiar dois anos de férias.","Organização doméstica."],
+["Bilbo Bolseiro","O Hobbit","books","balanced",["detached"],16,65,"analogy","Aventuras com reserva para voltar para casa.","Conforto e experiências."],
+["Molly Weasley","Harry Potter","books","provider",["frugal"],13,65,"canonical","Multiplica carinho com orçamento limitado.","Administra família numerosa."],
+["Nani Pelekai","Lilo & Stitch","animation","provider",["survivor"],13,45,"canonical","Seu salário tem a missão de cuidar.","Responsabilidade pela irmã."],
+["Dona Hermínia","Minha Mãe é uma Peça","br","provider",["survivor"],18,80,"analogy","Dependentes que nem sabem que são dependentes.","Dedicação aos filhos."],
+["Fiona Gallagher","Shameless","series","provider",["survivor"],18,50,"canonical","Seu salário tem responsabilidades demais.","Administração familiar em instabilidade."],
+["Marge Simpson","Os Simpsons","animation","provider",["frugal"],13,80,"canonical","Departamento financeiro e emocional da casa.","Organização doméstica."],
+["Tanjiro Kamado","Demon Slayer","anime","provider",["survivor"],13,40,"analogy","Cuida de quem nem aparece na planilha.","Trabalho e proteção familiar."],
+["Carl Fredricksen","Up: Altas Aventuras","animation","dreamer",["frugal"],13,80,"canonical","O sonho continua mesmo quando o boleto muda os planos.","Economia para viajar."],
+["Jo March","Mulherzinhas","books","dreamer",["entrepreneur"],16,65,"canonical","Talento que vira liberdade.","Busca independência pela escrita."],
+["Elle Woods","Legalmente Loira","films","dreamer",["ambitious","luxurious"],16,55,"analogy","Seu planejamento também usa rosa.","Formação e independência."],
+["Naruto Uzumaki","Naruto","anime","dreamer",[],13,45,"analogy","A meta ainda não chegou, mas você não desiste.","Persistência."],
+["Rory Gilmore","Gilmore Girls","series","dreamer",["strategist"],16,50,"analogy","Investimento na sua versão futura.","Formação acadêmica."],
+["Shrek","Shrek","animation","detached",["frugal"],13,65,"analogy","Paz, terreno quitado e ninguém batendo na porta.","Simplicidade e autonomia."],
+["Iroh","Avatar","animation","detached",["balanced"],13,55,"analogy","Riqueza cabe numa xícara de chá.","Pequenos prazeres."],
+["Aang","Avatar","animation","detached",["hedonist"],13,50,"analogy","Sua riqueza é precisar de pouco.","Liberdade e relações."],
+["Luna Lovegood","Harry Potter","books","detached",[],13,55,"analogy","Não compra para impressionar nem o banco.","Indiferença a status."],
+["Saitama","One Punch Man","anime","detached",["frugal"],13,45,"canonical","Poder ilimitado e orçamento de supermercado.","Vida modesta e promoções."],
+["Miranda Priestly","O Diabo Veste Prada","films","ambitious",["strategist"],18,65,"analogy","Seu salário é só a primeira versão.","Carreira e poder."],
+["Tony Stark","Marvel","films","ambitious",["entrepreneur","strategist"],13,65,"canonical","Não quer comprar a tecnologia: quer criar a empresa.","Inovação e negócios."],
+["Jessica Pearson","Suits","series","ambitious",["strategist"],20,65,"analogy","Quer definir os aumentos.","Liderança e negociação."],
+["Harvey Specter","Suits","series","ambitious",["strategist"],20,65,"analogy","Negocia até o preço do próprio talento.","Negociação e crescimento."],
+["Jay Gatsby","O Grande Gatsby","books","ambitious",["luxurious"],18,65,"canonical","Quer enriquecer e quer que percebam.","Riqueza e reconhecimento."],
+["Nath Finanças","Educação financeira brasileira","people","strategist",["survivor"],18,60,"publicPersona","Planejamento para a vida real.","Conteúdo público de orçamento acessível."],
+["Nathalia Arcuri","Me Poupe!","people","strategist",["frugal"],18,65,"publicPersona","Seu dinheiro tem tarefas e prazos.","Conteúdo de educação financeira."],
+["Warren Buffett","Investimentos","people","accumulator",["strategist"],25,80,"publicPersona","Crescimento com paciência.","Atuação pública em investimento de longo prazo."],
+["Silvio Santos","Televisão brasileira","people","entrepreneur",["ambitious"],25,80,"publicPersona","Enxerga oportunidades em qualquer conversa.","Carreira pública de vendas e negócios."],
+["Anitta","Música brasileira","people","ambitious",["entrepreneur"],16,50,"publicPersona","Sua carreira pensa globalmente.","Marca e carreira públicas."],
+["Marie Kondo","Organização","people","detached",["balanced"],18,65,"publicPersona","A compra desperta alegria ou só uma parcela?","Método público de organização."],
+["Girl Math","Memes","internet","emotional",["luxurious"],16,40,"meme","Desconto não é renda extra.","Racionalização humorística de compras."],
+["Mestre do cupom","Memes","internet","frugal",[],16,65,"meme","Não finaliza sem tentar um cupom.","Busca descontos."],
+["Fiscal do Pix","Memes","internet","strategist",[],16,65,"meme","Nenhum Pix sai sem categoria.","Acompanhamento de gastos."],
+["CLT Premium","Memes","internet","hedonist",[],18,65,"meme","Trabalha para financiar o próximo feriado.","Humor sobre trabalho e lazer."],
+];
+export const CHARACTERS: Character[] = entries.map(([name,universe,media,archetype,secondary,min,max,evidence,tagline,behavior])=>{
+ const proto = ARCHETYPES.find(a=>a[0]===archetype)!;
+ return {id: name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/-$/,""),name,universe,media,archetype,secondary,age:[min,max],traits:vector(proto[3]),evidence,tagline,behavior,review:"pending"};
+});
