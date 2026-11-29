@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { findLesson } from "@/data/curriculum";
+import { personalizedCanOpen } from "@/lib/learning-plan";
 import { personalize } from "@/lib/personalization";
 import { PROFILES } from "@/data/profiles";
 import type { AiLessonContext, AiResponsePayload } from "@/lib/ai-mentor";
@@ -40,7 +41,7 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
   const refillHearts = useFinPopStore((s) => s.refillHearts);
   const completeLesson = useFinPopStore((s) => s.completeLesson);
 
-  const [allowed] = useState(() => canOpenLesson(lessonId, profile, completed, scores));
+  const [allowed] = useState(() => diagnostic ? personalizedCanOpen(lessonId,diagnostic,completed,scores) : canOpenLesson(lessonId, profile, completed, scores));
   const [queue, setQueue] = useState<Exercise[]>(() => found?.lesson.exercises ?? []);
   const [pos, setPos] = useState(0);
   const [response, setResponse] = useState<ExerciseResponse>(null);
