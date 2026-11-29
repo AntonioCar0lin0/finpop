@@ -16,6 +16,7 @@ import {
   recommendedPhaseIndex,
 } from "@/lib/placement";
 import { useFinPopStore } from "@/store/useFinPopStore";
+import { CharacterMark } from "@/components/quiz/Multiverse";
 import { learningPlan } from "@/lib/learning-plan";
 import { personalize } from "@/lib/personalization";
 import { PhaseSection } from "./PhaseSection";
@@ -71,7 +72,7 @@ export function TrailMap() {
         className="card mb-8 flex items-center gap-4 p-4"
         style={{ borderColor: `${experience.color}55` }}
       >
-        <span className="text-4xl">{experience.emoji}</span>
+        {experience.character?<CharacterMark character={experience.character} size={52}/>:<span className="text-4xl">{experience.emoji}</span>}
         <div className="min-w-0 flex-1">
           <p className="eyebrow flex items-center gap-1.5">
             <Compass className="h-3.5 w-3.5" /> Nivelamento do Diagnóstico Pop

@@ -1,4 +1,5 @@
 "use client";
+import { CharacterMark } from "@/components/quiz/Multiverse";
 import { personalize } from "@/lib/personalization";
 import type { Diagnostic } from "@/lib/diagnostic-v2";
 
@@ -206,7 +207,7 @@ export function MentorView() {
         style={{ borderColor: `${experience.color}55`, background: `linear-gradient(135deg, ${experience.color}14, transparent 75%)` }}
       >
         <div className="flex items-center gap-3">
-          <span className="text-3xl">{experience.emoji}</span>
+          {experience.character?<CharacterMark character={experience.character} size={46}/>:<span className="text-3xl">{experience.emoji}</span>}
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-extrabold">{experience.name}</span>
@@ -260,7 +261,7 @@ export function MentorView() {
                 ) : (
                   <div
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow"
-                    style={{ background: `linear-gradient(135deg, ${experience.color}, ${experience.color}88)` }}
+                    style={{ background: `linear-gradient(135deg, ${experience.theme.color}, ${experience.theme.secondary})` }}
                   >
                     <Bot className="h-5 w-5" />
                   </div>

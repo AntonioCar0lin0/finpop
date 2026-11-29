@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { ARCHETYPES, AXES, CHARACTERS, type Media } from "@/data/archetypes-v2";
 import { AGE_RANGES, EMPTY_PREFERENCES, MOTIVATION_QUESTIONS, type Diagnostic, type Preferences } from "@/lib/diagnostic-v2";
+import { characterTheme } from "@/lib/character-theme";
 import { Button } from "@/components/ui/button";
 
 const MEDIA: [Media,string][]=[["series","Séries"],["films","Filmes"],["anime","Animes"],["animation","Animações"],["books","Livros"],["br","Brasil"],["internet","Memes"],["people","Figuras públicas"]];
@@ -37,7 +38,7 @@ export function MultiverseResult({diagnostic}:{diagnostic:Diagnostic}){
  const top=diagnostic.matches[0];const primary=CHARACTERS.find(c=>c.id===top?.id);
  return <section className="card w-full p-5 text-left space-y-5">
  <p className="eyebrow">Seu multiverso financeiro</p>
- {primary&&<div><h2 className="text-3xl font-extrabold">{primary.name}</h2><p className="text-sm text-muted">{primary.universe} · {top.compatibility}% de compatibilidade</p><p className="mt-3 font-bold italic">{primary.tagline}</p><p className="mt-2 text-sm">{primary.behavior}</p></div>}
+ {primary&&<div className="rounded-2xl p-5 text-white" style={{background:`linear-gradient(145deg,${characterTheme(primary).color},${characterTheme(primary).secondary})`}}><CharacterMark character={primary}/><h2 className="text-3xl font-extrabold">{primary.name}</h2><p className="text-sm text-white/90">{primary.universe} · {top.compatibility}% de compatibilidade</p><p className="mt-3 font-bold italic">{primary.tagline}</p><p className="mt-2 text-sm">{primary.behavior}</p></div>}
  <div className="space-y-3"><h3 className="font-extrabold">Suas personalidades</h3>{diagnostic.archetypes.map(a=>{const info=ARCHETYPES.find(x=>x[0]===a.id);const c=CHARACTERS.find(x=>x.id===a.representativeId);return <div key={a.id}><div className="flex justify-between gap-2 text-sm font-bold"><span>{info?.[1]}{c?" · "+c.name:""}</span><span>{a.share}%</span></div><div className="h-2 rounded-full bg-surface-2"><div className="h-full rounded-full bg-violet-500" style={{width:a.share+"%"}}/></div></div>;})}</div>
  <div className="space-y-2"><h3 className="font-extrabold">Seus cinco eixos</h3>{AXES.map((a,i)=><div key={a} className="flex items-center gap-2 text-sm"><span className="w-32">{axesLabels[i]}</span><div className="h-2 flex-1 rounded-full bg-surface-2"><div className="h-full rounded-full bg-emerald-500" style={{width:diagnostic.scores[a]+"%"}}/></div><span>{diagnostic.scores[a]}/100</span></div>)}</div>
  <div className="space-y-2"><h3 className="font-extrabold">Top matches</h3>{diagnostic.matches.slice(0,5).map(m=>{const c=CHARACTERS.find(x=>x.id===m.id);return <div key={m.id} className="flex justify-between gap-3 text-sm"><span>{c?.name} <span className="text-muted">· {c?.universe}</span></span><b>{m.compatibility}%</b></div>;})}</div>
@@ -53,7 +54,9 @@ export function CharacterPicker({onSelect}:{onSelect:(id:string)=>void}){
  <p className="text-sm text-muted">{CHARACTERS.length} personagens · 15 arquétipos. Escolher um personagem ativa o modo simulação.</p>
  <input aria-label="Buscar personagem" placeholder="Buscar personagem ou universo" className="w-full rounded-xl border border-line bg-surface p-3" value={query} onChange={e=>setQuery(e.target.value)}/>
  <select aria-label="Filtrar por arquétipo" className="w-full rounded-xl border border-line bg-surface p-3" value={archetype} onChange={e=>setArchetype(e.target.value)}><option value="">Todos os arquétipos</option>{ARCHETYPES.map(a=><option key={a[0]} value={a[0]}>{a[1]}</option>)}</select>
- <div className="grid gap-2 sm:grid-cols-2 max-h-96 overflow-auto">{results.map(c=><button key={c.id} onClick={()=>onSelect(c.id)} className="card p-3 text-left hover:bg-surface-2"><span className="block font-extrabold">{c.name}</span><span className="block text-xs text-violet-400">{ARCHETYPES.find(a=>a[0]===c.archetype)?.[1]}</span><span className="block text-xs text-muted">{c.universe}</span></button>)}</div>
+ <div className="grid gap-2 sm:grid-cols-2 max-h-96 overflow-auto">{results.map(c=><button key={c.id} onClick={()=>onSelect(c.id)} className="card p-3 text-left hover:bg-surface-2"><CharacterMark character={c} size={32}/><span className="block font-extrabold">{c.name}</span><span className="block text-xs text-violet-400">{ARCHETYPES.find(a=>a[0]===c.archetype)?.[1]}</span><span className="block text-xs text-muted">{c.universe}</span></button>)}</div>
  {!results.length&&<p className="text-sm text-muted">Nenhum personagem encontrado.</p>}
  </div>;
 }
+
+export function CharacterMark({character,size=64}:{character:typeof CHARACTERS[number];size?:number}){const t=characterTheme(character);return <span aria-hidden className="inline-flex items-center justify-center rounded-2xl font-extrabold text-white shrink-0" style={{width:size,height:size,fontSize:size*.32,background:`linear-gradient(${t.pattern*45+100}deg,${t.color},${t.secondary})`,boxShadow:`0 3px 0 ${t.secondary}`}}>{t.initials}</span>}

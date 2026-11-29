@@ -1,3 +1,4 @@
+import { learningPlan } from "./learning-plan";
 import { personalize } from "./personalization";
 import type { Diagnostic } from "./diagnostic-v2";
 import { CURRICULUM, findLesson, getPhase } from "@/data/curriculum";
@@ -143,7 +144,7 @@ export function buildSystemPrompt(payload: AiRequestPayload): string {
   const p = PROFILES[payload.profileId] ?? PROFILES.regina;
   const experience = personalize(p.id, payload.diagnostic, payload.xp);
   const voice = PROFILE_COACH_VOICE[p.id];
-  const phase = getPhase(p.recommendedPhaseId);
+  const phase = payload.diagnostic && payload.scores ? learningPlan(payload.diagnostic,{},payload.scores).phases[0] : getPhase(p.recommendedPhaseId);
   const evo = getEvolution(p, payload.xp ?? 120);
   const risk = payload.scores ? hasRiskTendency(p.id, payload.scores) : false;
   const pct = payload.scores ? scoresToPercent(payload.scores) : null;

@@ -8,6 +8,7 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { getEvolution, PROFILES } from "@/data/profiles";
 import { useFinPopStore } from "@/store/useFinPopStore";
 import { personalize } from "@/lib/personalization";
+import { CharacterMark } from "@/components/quiz/Multiverse";
 import { CHARACTERS, ARCHETYPES } from "@/data/archetypes-v2";
 
 export function ArchetypeCard() {
@@ -45,7 +46,7 @@ export function ArchetypeCard() {
             className="mt-3 flex items-center gap-4"
           >
             <div className="animate-float">
-              {primary ? <span className="text-4xl" aria-hidden>{experience.emoji}</span> : <ProfileAvatar id={profileId} size={60} />}
+              {primary ? <CharacterMark character={primary} size={60}/> : <ProfileAvatar id={profileId} size={60} />}
             </div>
             <div className="min-w-0">
               <p className="truncate text-lg font-extrabold">{primary?.name ?? p.character}</p>

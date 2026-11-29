@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CharacterPicker, MultiverseQuestions, MultiverseResult } from "./Multiverse";
+import { learningPlan } from "@/lib/learning-plan";
 import { createDiagnostic, type Preferences } from "@/lib/diagnostic-v2";
 import { Logo } from "@/components/brand/Logo";
 import { PopRadar } from "@/components/profile/PopRadar";
@@ -340,8 +341,10 @@ function Result({ winner, answers }: { winner: ProfileId; answers: ProfileId[] }
   const diagnostic = useFinPopStore((s) => s.diagnostic);
   const p = PROFILES[winner];
   const scores = computeScores(answers);
-  const phase = getPhase(p.recommendedPhaseId);
-  const risk = hasRiskTendency(pickWinner(scores), scores);
+  const completed = useFinPopStore(s=>s.completed);
+  const plan = diagnostic ? learningPlan(diagnostic,completed,scores):null;
+  const phase = plan?.phases.find(p=>p.lessons.some(l=>l.id===plan.active)) ?? getPhase(p.recommendedPhaseId);
+  const risk = plan?.risk ?? hasRiskTendency(pickWinner(scores), scores);
 
   useEffect(() => {
     const t = setTimeout(() => celebrate([p.gradient[0], p.gradient[1], "#ffffff", "#F59E0B"]), 350);

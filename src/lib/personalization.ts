@@ -1,3 +1,4 @@
+import { characterTheme } from "./character-theme";
 import { ARCHETYPES, CHARACTERS, type ArchetypeId } from "@/data/archetypes-v2";
 import { PROFILES } from "@/data/profiles";
 import type { Diagnostic } from "./diagnostic-v2";
@@ -33,5 +34,5 @@ export function personalize(profile:ProfileId, diagnostic?:Diagnostic|null, xp=0
  const evolution=strategy.levels.map((title,i)=>({title,level:i+1,minXp:[0,250,600][i]}));
  const mission=strategy.mission;
  const name=character?.name??legacy.character;
- return {...strategy,id,name,archetype,character,secondary,mission,evolution,current:evolution[level],next:evolution[level+1]??null,progress:level===2?100:Math.min(100,Math.max(0,(xp-evolution[level].minXp)/(evolution[level+1].minXp-evolution[level].minXp)*100)),suggestions:[`Como melhorar meu foco em ${strategy.focus.toLowerCase()}?`, "Como transformar meu perfil em hábitos financeiros melhores?", "Como cumprir minha missão prática?", ...(secondary[0]?[`Como trabalhar ${secondary[0].focus.toLowerCase()}?`]:[])]};
+ return {...strategy,theme:character?characterTheme(character):{color:strategy.color,secondary:strategy.color,initials:legacy.character.slice(0,2),pattern:0,signature:legacy.source},color:character?characterTheme(character).color:strategy.color,id,name,archetype,character,secondary,mission,evolution,current:evolution[level],next:evolution[level+1]??null,progress:level===2?100:Math.min(100,Math.max(0,(xp-evolution[level].minXp)/(evolution[level+1].minXp-evolution[level].minXp)*100)),suggestions:[`Como melhorar meu foco em ${strategy.focus.toLowerCase()}?`, "Como transformar meu perfil em hábitos financeiros melhores?", "Como cumprir minha missão prática?", ...(secondary[0]?[`Como trabalhar ${secondary[0].focus.toLowerCase()}?`]:[])]};
 }

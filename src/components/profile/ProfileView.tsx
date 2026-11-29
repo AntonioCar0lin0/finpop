@@ -11,6 +11,7 @@ import { hasRiskTendency, scoresToPercent } from "@/lib/placement";
 import { PROFILE_IDS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useFinPopStore } from "@/store/useFinPopStore";
+import { learningPlan } from "@/lib/learning-plan";
 import { personalize } from "@/lib/personalization";
 import { PopRadar } from "./PopRadar";
 import { CharacterPicker, MultiverseResult } from "@/components/quiz/Multiverse";
@@ -50,7 +51,10 @@ export function ProfileView() {
     }
   };
 
+  const completed = useFinPopStore(s=>s.completed);
   const experience = personalize(profileId, diagnostic, xp);
+  const plan = diagnostic ? learningPlan(diagnostic,completed,scores):null;
+  const nextPhase = plan?.phases.find(p=>p.lessons.some(l=>l.id===plan.active)) ?? phase;
   const primary = CHARACTERS.find(c => c.id === diagnostic?.matches[0]?.id);
   const setDemoCharacter = useFinPopStore(s => s.setDemoCharacter);
   if (diagnostic) return (
@@ -63,8 +67,8 @@ export function ProfileView() {
       <MultiverseResult diagnostic={diagnostic}/>
       <section className="card p-5 space-y-3">
         <h2 className="font-extrabold">Sua trilha de aprendizagem</h2>
-        <p>{phase.emoji} {phase.code}: {phase.title}</p>
-        {risk && <p className="text-amber-500 text-sm">Blindagem Anti-Golpe também recomendada.</p>}
+        <p>{nextPhase.emoji} {nextPhase.code}: {nextPhase.title}</p>
+        {(plan?.risk ?? risk) && <p className="text-amber-500 text-sm">Blindagem Anti-Golpe também recomendada.</p>}
         <p className="text-sm text-muted">Nível {experience.current.level} · {experience.current.title} · {xp} XP</p>
         <Link href="/trilha" className="font-bold text-violet-400">Continuar minha trilha →</Link>
         <button className="block font-bold text-violet-400" onClick={async()=>{const text = "Meu match FinPop: "+(primary?.name??"Multiverso")+"! "+(primary?.tagline??""); try {if(navigator.share) await navigator.share({title:"FinPop",text}); else await navigator.clipboard.writeText(text);}catch{push({emoji:"⚠️",title:"Não foi possível compartilhar",description:"Tente novamente.",color:p.color});}}}>Compartilhar meu perfil</button>
