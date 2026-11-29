@@ -7,6 +7,7 @@ import { PROFILES } from "@/data/profiles";
 import { burst } from "@/lib/confetti";
 import { cn } from "@/lib/utils";
 import { useFinPopStore } from "@/store/useFinPopStore";
+import { personalize } from "@/lib/personalization";
 
 export function DailyMissions() {
   const daily = useFinPopStore((s) => s.daily);
@@ -14,6 +15,8 @@ export function DailyMissions() {
   const claim = useFinPopStore((s) => s.claimMission);
   const togglePractical = useFinPopStore((s) => s.togglePractical);
 
+  const diagnostic = useFinPopStore(s=>s.diagnostic);
+  const experience = personalize(profile, diagnostic);
   const doneCount = daily.done.length;
 
   return (
@@ -30,7 +33,7 @@ export function DailyMissions() {
         {DAILY_MISSIONS.map((m) => {
           const done = daily.done.includes(m.id);
           const claimed = daily.claimed.includes(m.id);
-          const title = m.id === "practical" ? `Missão prática: ${PROFILES[profile].practicalMission}` : m.title;
+          const title = m.id === "practical" ? `Missão prática: ${experience.mission}` : m.title;
           const reward = [m.reward.xp && `+${m.reward.xp} XP`, m.reward.coins && `+${m.reward.coins} 💎`]
             .filter(Boolean)
             .join(" · ");

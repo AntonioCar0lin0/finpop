@@ -7,10 +7,14 @@ import { Slider } from "@/components/ui/slider";
 import { PREMISSAS } from "@/lib/finance";
 import { formatPct } from "@/lib/utils";
 import { useFinPopStore } from "@/store/useFinPopStore";
+import { personalize } from "@/lib/personalization";
 import { ImpulseSimulator } from "./ImpulseSimulator";
 import { TimeSimulator } from "./TimeSimulator";
 
 export function SimulatorView() {
+  const profile = useFinPopStore(s=>s.profile);
+  const diagnostic = useFinPopStore(s=>s.diagnostic);
+  const experience = personalize(profile, diagnostic);
   const [cdi, setCdi] = useState(PREMISSAS.cdiAnual);
   const markUsed = useFinPopStore((s) => s.markSimulatorUsed);
   const used = useRef(false);
@@ -28,6 +32,7 @@ export function SimulatorView() {
         <p className="mt-1 text-sm text-muted">Mexa nos controles — os gráficos recalculam em tempo real.</p>
       </header>
 
+      <div className="card p-4" style={{borderColor:experience.color}}><b>{experience.emoji} Recomendado para {experience.name}</b><p className="text-sm text-muted">{experience.focus} · {experience.simulator==="impulso"?"Custo da Impulsividade":"Poder do Tempo"}</p></div>
       <details className="card group p-4">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-extrabold">
           <span className="flex items-center gap-2">
@@ -49,7 +54,7 @@ export function SimulatorView() {
         </div>
       </details>
 
-      <Tabs.Root defaultValue="impulso" className="flex flex-col gap-5">
+      <Tabs.Root key={experience.character?.id ?? profile} defaultValue={experience.simulator} className="flex flex-col gap-5">
         <Tabs.List className="grid grid-cols-2 gap-2 rounded-2xl bg-surface-2 p-1.5" aria-label="Simuladores">
           <Tabs.Trigger
             value="impulso"

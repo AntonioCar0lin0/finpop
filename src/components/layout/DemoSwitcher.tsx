@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { GraduationCap, X } from "lucide-react";
 import { useState } from "react";
+import { CharacterPicker } from "@/components/quiz/Multiverse";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { useToast } from "@/components/ui/toaster";
 import { PROFILE_LIST, PROFILES } from "@/data/profiles";
@@ -30,30 +31,8 @@ export function useDemoSwitch() {
 }
 
 export function ProfileChips({ size = 40, className }: { size?: number; className?: string }) {
-  const active = useFinPopStore((s) => s.profile);
-  const switchTo = useDemoSwitch();
-  return (
-    <div className={cn("flex items-center justify-between gap-1.5", className)} role="radiogroup" aria-label="Simular perfil">
-      {PROFILE_LIST.map((p) => {
-        const on = p.id === active;
-        return (
-          <motion.button
-            key={p.id}
-            role="radio"
-            aria-checked={on}
-            whileHover={{ scale: 1.1, y: -2 }}
-            whileTap={{ scale: 0.92 }}
-            onClick={() => switchTo(p.id)}
-            className={cn("focus-ring rounded-full", !on && "opacity-60 grayscale-[40%] hover:opacity-100 hover:grayscale-0")}
-            title={`${p.character} — ${p.archetype}`}
-          >
-            <ProfileAvatar id={p.id} size={size} ring={on} />
-            <span className="sr-only">{p.character}</span>
-          </motion.button>
-        );
-      })}
-    </div>
-  );
+  const select = useFinPopStore(s=>s.setDemoCharacter);
+  return <div className={className}><CharacterPicker onSelect={select}/></div>;
 }
 
 /** Barra flutuante discreta, disponível em todas as telas */

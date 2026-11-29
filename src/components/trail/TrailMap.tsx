@@ -16,6 +16,7 @@ import {
   recommendedPhaseIndex,
 } from "@/lib/placement";
 import { useFinPopStore } from "@/store/useFinPopStore";
+import { personalize } from "@/lib/personalization";
 import { PhaseSection } from "./PhaseSection";
 
 export function TrailMap() {
@@ -24,6 +25,8 @@ export function TrailMap() {
   const scores = useFinPopStore((s) => s.scores);
   const [selected, setSelected] = useState<string | null>(null);
 
+  const diagnostic = useFinPopStore(s=>s.diagnostic);
+  const experience = personalize(profileId, diagnostic);
   const profile = PROFILES[profileId];
   const recIdx = recommendedPhaseIndex(profileId);
   const activeId = getActiveLessonId(profileId, completed);
@@ -58,21 +61,22 @@ export function TrailMap() {
     <div>
       {/* Cabeçalho do nivelamento */}
       <motion.div
-        key={profileId}
+        key={experience.character?.id ?? profileId}
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         className="card mb-8 flex items-center gap-4 p-4"
-        style={{ borderColor: `${profile.color}55` }}
+        style={{ borderColor: `${experience.color}55` }}
       >
-        <ProfileAvatar id={profileId} size={52} />
+        <span className="text-4xl">{experience.emoji}</span>
         <div className="min-w-0 flex-1">
           <p className="eyebrow flex items-center gap-1.5">
             <Compass className="h-3.5 w-3.5" /> Nivelamento do Diagnóstico Pop
           </p>
           <p className="mt-0.5 text-sm font-semibold leading-snug text-muted">
-            Como <b className="text-fg">{profile.character}</b>, sua jornada começa na{" "}
-            <b style={{ color: profile.color }}>{CURRICULUM[recIdx].code}</b>.
+            Como <b className="text-fg">{experience.name}</b>, sua jornada começa na{" "}
+            <b style={{ color: experience.color }}>{CURRICULUM[recIdx].code}</b>.
             {recIdx > 0 && " As fases anteriores foram niveladas — revise quando quiser."}
+            <span className="block mt-2">Foco: {experience.focus}{experience.secondary.length>0 && " · Também: "+experience.secondary.map(s=>s.focus).join(", ")}</span>
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">

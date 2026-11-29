@@ -11,6 +11,7 @@ import { PROFILES } from "@/data/profiles";
 import { burst } from "@/lib/confetti";
 import { cn } from "@/lib/utils";
 import { getUnlockedAchievements, useFinPopStore } from "@/store/useFinPopStore";
+import { personalize } from "@/lib/personalization";
 
 interface Row {
   id: string;
@@ -22,10 +23,11 @@ interface Row {
 
 export function AchievementsView() {
   const state = useFinPopStore();
+  const experience = personalize(state.profile,state.diagnostic,state.xp);
   const unlocked = useMemo(() => getUnlockedAchievements(state), [state]);
   const done = Object.keys(state.completed).length;
   const [rows, setRows] = useState<Row[] | null>(null);
-  const me: Row = { id: state.userId, name: state.name || "Você", xp: state.weekly.xp, emoji: PROFILES[state.profile].emoji, isMe: true };
+  const me: Row = { id: state.userId, name: state.name || "Você", xp: state.weekly.xp, emoji: experience.emoji, isMe: true };
 
   useEffect(() => {
     let alive = true;
@@ -65,6 +67,7 @@ export function AchievementsView() {
       <header>
         <p className="eyebrow">Conquistas & Ranking</p>
         <h1 className="text-2xl font-extrabold sm:text-3xl">Sua estante de troféus</h1>
+        <p className="text-sm text-muted">{experience.emoji} {experience.name} · {experience.current.title} · Foco: {experience.focus}</p>
       </header>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

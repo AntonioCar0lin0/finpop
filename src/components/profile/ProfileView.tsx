@@ -11,6 +11,7 @@ import { hasRiskTendency, scoresToPercent } from "@/lib/placement";
 import { PROFILE_IDS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useFinPopStore } from "@/store/useFinPopStore";
+import { personalize } from "@/lib/personalization";
 import { PopRadar } from "./PopRadar";
 import { CharacterPicker, MultiverseResult } from "@/components/quiz/Multiverse";
 import { CHARACTERS } from "@/data/archetypes-v2";
@@ -49,6 +50,7 @@ export function ProfileView() {
     }
   };
 
+  const experience = personalize(profileId, diagnostic, xp);
   const primary = CHARACTERS.find(c => c.id === diagnostic?.matches[0]?.id);
   const setDemoCharacter = useFinPopStore(s => s.setDemoCharacter);
   if (diagnostic) return (
@@ -63,10 +65,11 @@ export function ProfileView() {
         <h2 className="font-extrabold">Sua trilha de aprendizagem</h2>
         <p>{phase.emoji} {phase.code}: {phase.title}</p>
         {risk && <p className="text-amber-500 text-sm">Blindagem Anti-Golpe também recomendada.</p>}
-        <p className="text-sm text-muted">Nível {evo.current.level} · {xp} XP</p>
+        <p className="text-sm text-muted">Nível {experience.current.level} · {experience.current.title} · {xp} XP</p>
         <Link href="/trilha" className="font-bold text-violet-400">Continuar minha trilha →</Link>
-        <button className="block font-bold text-violet-400" onClick={async()=>{const text = "Meu match FinPop: "+(primary?.name??"Multiverso")+"! "+(primary?.tagline??""); try {if(navigator.share) await navigator.share({title:"FinPop",text}); else await navigator.clipboard.writeText(text);}catch{push({emoji:"⚠️",title:"Não foi possível compartilhar"});}}}>Compartilhar meu perfil</button>
+        <button className="block font-bold text-violet-400" onClick={async()=>{const text = "Meu match FinPop: "+(primary?.name??"Multiverso")+"! "+(primary?.tagline??""); try {if(navigator.share) await navigator.share({title:"FinPop",text}); else await navigator.clipboard.writeText(text);}catch{push({emoji:"⚠️",title:"Não foi possível compartilhar",description:"Tente novamente.",color:p.color});}}}>Compartilhar meu perfil</button>
       </section>
+      <section className="card p-5 space-y-2" style={{borderColor:experience.color}}><h2 className="font-extrabold">Seu desenvolvimento</h2><p>Potencial: {experience.strength}</p><p>Atenção: {experience.warning}</p><p>Missão: {experience.mission}</p>{experience.evolution.map(l=><p key={l.level} className="text-sm">{xp>=l.minXp?"✓":"○"} {l.title} · {l.minXp} XP</p>)}</section>
       <section className="card p-5"><h2 className="font-extrabold mb-3">Explore os 15 arquétipos</h2><CharacterPicker onSelect={setDemoCharacter}/></section>
     </div>
   );
