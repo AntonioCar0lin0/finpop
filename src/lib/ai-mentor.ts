@@ -1,3 +1,5 @@
+import { personalize } from "./personalization";
+import type { Diagnostic } from "./diagnostic-v2";
 import { CURRICULUM, findLesson, getPhase } from "@/data/curriculum";
 import { getEvolution, PROFILES } from "@/data/profiles";
 import { annualToMonthly, PREMISSAS, projectValues } from "@/lib/finance";
@@ -41,6 +43,7 @@ export interface AiChatMessage {
 export interface AiRequestPayload {
   mode: AiMode;
   profileId: ProfileId;
+  diagnostic?: Diagnostic | null;
   userName?: string;
   xp?: number;
   scores?: Scores;
@@ -138,6 +141,7 @@ export const PROFILE_COACH_VOICE: Record<
 /** Monta o System Prompt para LLMs externas (Gemini / OpenAI) */
 export function buildSystemPrompt(payload: AiRequestPayload): string {
   const p = PROFILES[payload.profileId] ?? PROFILES.regina;
+  const experience = personalize(p.id, payload.diagnostic, payload.xp);
   const voice = PROFILE_COACH_VOICE[p.id];
   const phase = getPhase(p.recommendedPhaseId);
   const evo = getEvolution(p, payload.xp ?? 120);
@@ -146,12 +150,12 @@ export function buildSystemPrompt(payload: AiRequestPayload): string {
 
   const profileSummary = [
     `- Nome do jovem: ${payload.userName || "Estudante"}`,
-    `- Arquétipo Pop dominante: ${p.character} (${p.archetype}) — Fonte: ${p.source}`,
-    `- Nível atual: Nv.${evo.current.level} (${evo.current.title}) com ${payload.xp ?? 120} XP`,
+    `- Arquétipo Pop dominante: ${experience.name} (${experience.archetype}) — Universo: ${experience.character?.universe ?? p.source}`,
+    `- Nível atual: Nv.${experience.current.level} (${experience.current.title}) com ${payload.xp ?? 120} XP`,
     `- Fase recomendada na trilha: ${phase.code} — ${phase.title}`,
-    `- Diagnóstico comportamental: ${p.diagnosis}`,
-    `- Pontos cegos do perfil: ${p.blindSpots.join("; ")}`,
-    pct ? `- Vetor comportamental (5 eixos): Regina ${pct.regina}%, Peter ${pct.peter}%, Jordan ${pct.jordan}%, Julius ${pct.julius}%, Hermione ${pct.hermione}%` : "",
+    `- Diagnóstico comportamental: ${experience.focus}; potencial: ${experience.strength}; atenção: ${experience.warning}`,
+    `- Pontos cegos do perfil: ${experience.warning}`,
+    payload.diagnostic ? `- Eixos independentes: ${JSON.stringify(payload.diagnostic.scores)}; focos secundários: ${experience.secondary.map(s=>s.name+": "+s.focus).join("; ")}` : pct ? `- Vetor comportamental (5 eixos): Regina ${pct.regina}%, Peter ${pct.peter}%, Jordan ${pct.jordan}%, Julius ${pct.julius}%, Hermione ${pct.hermione}%` : "",
     risk ? `- ALERTA HÍBRIDO ATIVO: O jovem marcou tendência a apostas/risco no quiz. Reforce a Blindagem Anti-Golpe quando pertinente.` : "",
   ]
     .filter(Boolean)
@@ -161,7 +165,7 @@ export function buildSystemPrompt(payload: AiRequestPayload): string {
     "Você é o FinBot, o Mentor de Inteligência Artificial do FinPop (o 'Duolingo das Finanças' com diagnóstico baseado em cultura pop).",
     "Seu público são jovens brasileiros (16 a 26 anos). Responda SEMPRE em português do Brasil, de forma didática, empática, direta e engajadora.",
     "Use formatação Markdown limpa (negrito nos conceitos-chave e listas curtas). Respostas devem ter no máximo 140 a 180 palavras para leitura rápida.",
-    `Estilo de comunicação para este usuário: ${voice.analogyStyle}`,
+    `Estilo de comunicação para este usuário: ${payload.diagnostic ? "Use referências leves ao universo "+(experience.character?.universe??"selecionado")+", sem fingir ser o personagem; foco "+experience.focus : voice.analogyStyle}`,
     "Premissas financeiras do Brasil no app: CDI/Selic ~10,5% a.a., Poupança ~6,17% a.a. (isenta de IR), Rotativo do cartão ~14% a.m. (~400% a.a., com teto legal de 100% da dívida pela Lei 14.690/2023), FGC até R$ 250 mil.",
     "\nContexto do usuário atual:\n" + profileSummary,
     "\nAviso importante: Você é um mentor educacional. Nunca recomende tickers específicos de ações/cripto como indicação de compra; ensine os conceitos, a matemática e a alocação por classes de ativos.",
@@ -185,7 +189,7 @@ function extractNumbers(text: string): number[] {
  * Motor Especialista Local (Fallback determinístico e rico em contexto).
  * Garante funcionamento 100% offline/zero-config na apresentação da disciplina.
  */
-export function generateLocalMentorResponse(payload: AiRequestPayload): AiResponsePayload {
+function generateLegacyMentorResponse(payload: AiRequestPayload): AiResponsePayload {
   const p = PROFILES[payload.profileId] ?? PROFILES.regina;
   const voice = PROFILE_COACH_VOICE[p.id];
 
@@ -455,3 +459,15 @@ function generateLessonExplanation(ctx: AiLessonContext, profileId: ProfileId): 
   };
 }
 
+
+export function generateLocalMentorResponse(payload: AiRequestPayload): AiResponsePayload {
+ const result=generateLegacyMentorResponse(payload);
+ if(!payload.diagnostic)return result;
+ const experience=personalize(payload.profileId,payload.diagnostic,payload.xp);
+ // Preserve the mathematical/lesson explanation; remove obsolete character references.
+ let reply=result.reply;
+ const legacy=PROFILES[payload.profileId]??PROFILES.regina;
+ reply=reply.split(legacy.character).join(experience.name).split(legacy.archetype).join(experience.archetype).split(legacy.practicalMission).join(experience.mission);
+ for(const p of Object.values(PROFILES)) reply=reply.split(PROFILE_COACH_VOICE[p.id].tipPrefix).join(experience.emoji+" **FinBot:**");
+ return {...result,reply:payload.mode==="chat"?`${experience.emoji} **Foco de ${experience.name}:** ${experience.focus}.\n\n${reply}\n\n**Missão prática:** ${experience.mission}`:reply,suggestions:payload.mode==="chat"?experience.suggestions:[]};
+}

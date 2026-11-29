@@ -1,3 +1,4 @@
+import { personalize } from "@/lib/personalization";
 import { NextResponse } from "next/server";
 import {
   buildSystemPrompt,
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
   }
 
   const profileId = payload.profileId || "regina";
-  const suggestions = PROFILE_SUGGESTIONS[profileId] ?? PROFILE_SUGGESTIONS.regina;
+  const suggestions = payload.diagnostic ? personalize(profileId,payload.diagnostic,payload.xp).suggestions : PROFILE_SUGGESTIONS[profileId] ?? PROFILE_SUGGESTIONS.regina;
 
   const userPrompt = buildUserPrompt(payload);
   const systemPrompt = buildSystemPrompt(payload);
