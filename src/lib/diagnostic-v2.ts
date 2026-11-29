@@ -73,3 +73,14 @@ export function createDiagnostic(answers:ProfileId[], selections:number[],prefer
  return {...a,share,representativeId};
  })};
 }
+
+/** Simulação explícita de qualquer personagem, sem limitar a cinco opções. */
+export function demoDiagnostic(characterId:string): {diagnostic:Diagnostic; educationalProfile:ProfileId}|null {
+ const c=CHARACTERS.find(x=>x.id===characterId); if(!c)return null;
+ const mapping:Record<ArchetypeId,ProfileId>={luxurious:"regina",emotional:"regina",hedonist:"regina",chaotic:"peter",survivor:"peter",frugal:"julius",accumulator:"julius",gambler:"jordan",entrepreneur:"hermione",strategist:"hermione",balanced:"hermione",provider:"peter",dreamer:"hermione",detached:"julius",ambitious:"hermione"};
+ const educationalProfile=mapping[c.archetype];
+ const ids=[c.archetype,...c.secondary,...ARCHETYPES.map(a=>a[0]).filter(id=>id!==c.archetype&&!c.secondary.includes(id))].slice(0,4);
+ const weights=[55,25,15,5];
+ const diagnostic:Diagnostic={version:2,scores:c.traits,motivations:{},preferences:{...EMPTY_PREFERENCES,universes:[c.universe],media:[c.media]},archetypes:ids.map((id,i)=>({id,affinity:weights[i],share:weights[i],representativeId:i===0?c.id:CHARACTERS.find(x=>x.archetype===id)?.id??null})),matches:[{id:c.id,behavior:100,compatibility:100},...CHARACTERS.filter(x=>x.id!==c.id).map(x=>({id:x.id,behavior:Math.round(similarity(c.traits,x.traits)),compatibility:Math.round(similarity(c.traits,x.traits))})).sort((a,b)=>b.compatibility-a.compatibility).slice(0,4)]};
+ return {diagnostic,educationalProfile};
+}
