@@ -7,7 +7,7 @@ import { CURRICULUM, findLesson } from "@/data/curriculum";
 import { DEMO_ANSWERS } from "@/data/profiles";
 import { computeScores, isPhaseComplete, pickWinner } from "@/lib/placement";
 import type { LessonResult, ProfileId, Scores } from "@/lib/types";
-import type { Diagnostic } from "@/lib/diagnostic-v2";
+import { demoDiagnostic, type Diagnostic } from "@/lib/diagnostic-v2";
 import { todayKey } from "@/lib/utils";
 
 // ─────────────────────────────────────────────────────────────
@@ -69,6 +69,7 @@ interface FinPopActions {
   toggleTheme: () => void;
   completeQuiz: (answers: ProfileId[], diagnostic?: Diagnostic) => ProfileId;
   setDemoProfile: (id: ProfileId) => void;
+  setDemoCharacter: (id: string) => void;
   completeLesson: (lessonId: string, mistakes: number) => LessonOutcome;
   loseHeart: () => void;
   refillHearts: () => boolean;
@@ -163,6 +164,13 @@ export const useFinPopStore = create<FinPopState>()(
           hasOnboarded: true,
           viewedProfiles: s.viewedProfiles.includes(id) ? s.viewedProfiles : [...s.viewedProfiles, id],
         }));
+      },
+
+      setDemoCharacter: (id) => {
+        const demo = demoDiagnostic(id);
+        if (!demo) return;
+        get().setDemoProfile(demo.educationalProfile);
+        set({ diagnostic: demo.diagnostic });
       },
 
       completeLesson: (lessonId, mistakes) => {
