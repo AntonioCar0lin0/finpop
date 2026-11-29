@@ -12,9 +12,11 @@ import { PROFILE_IDS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useFinPopStore } from "@/store/useFinPopStore";
 import { PopRadar } from "./PopRadar";
+import { MultiverseResult } from "@/components/quiz/Multiverse";
 import { ProfileAvatar } from "./ProfileAvatar";
 
 export function ProfileView() {
+  const diagnostic = useFinPopStore((s) => s.diagnostic);
   const profileId = useFinPopStore((s) => s.profile);
   const scores = useFinPopStore((s) => s.scores);
   const xp = useFinPopStore((s) => s.xp);
@@ -69,6 +71,7 @@ export function ProfileView() {
       )}
 
       {/* ── Card estilo Spotify Wrapped ── */}
+      {diagnostic && <MultiverseResult diagnostic={diagnostic} />}
       <motion.section
         key={profileId}
         initial={{ opacity: 0, y: 20, rotate: -1 }}
