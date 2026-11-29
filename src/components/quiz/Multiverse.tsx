@@ -44,3 +44,16 @@ export function MultiverseResult({diagnostic}:{diagnostic:Diagnostic}){
  <p className="text-xs text-muted">Resultado lúdico, não avaliação psicológica. As porcentagens de personalidade são afinidades relativas entre os quatro arquétipos exibidos. Figuras públicas representam apenas suas atividades públicas. Catálogo editorial em revisão.</p>
  </section>;
 }
+
+export function CharacterPicker({onSelect}:{onSelect:(id:string)=>void}){
+ const [query,setQuery]=useState("");
+ const [archetype,setArchetype]=useState("");
+ const results=CHARACTERS.filter(c=>(!archetype||c.archetype===archetype)&&[c.name,c.universe].some(s=>s.toLowerCase().includes(query.toLowerCase())));
+ return <div className="space-y-3 w-full sm:col-span-2">
+ <p className="text-sm text-muted">{CHARACTERS.length} personagens · 15 arquétipos. Escolher um personagem ativa o modo simulação.</p>
+ <input aria-label="Buscar personagem" placeholder="Buscar personagem ou universo" className="w-full rounded-xl border border-line bg-surface p-3" value={query} onChange={e=>setQuery(e.target.value)}/>
+ <select aria-label="Filtrar por arquétipo" className="w-full rounded-xl border border-line bg-surface p-3" value={archetype} onChange={e=>setArchetype(e.target.value)}><option value="">Todos os arquétipos</option>{ARCHETYPES.map(a=><option key={a[0]} value={a[0]}>{a[1]}</option>)}</select>
+ <div className="grid gap-2 sm:grid-cols-2 max-h-96 overflow-auto">{results.map(c=><button key={c.id} onClick={()=>onSelect(c.id)} className="card p-3 text-left hover:bg-surface-2"><span className="block font-extrabold">{c.name}</span><span className="block text-xs text-violet-400">{ARCHETYPES.find(a=>a[0]===c.archetype)?.[1]}</span><span className="block text-xs text-muted">{c.universe}</span></button>)}</div>
+ {!results.length&&<p className="text-sm text-muted">Nenhum personagem encontrado.</p>}
+ </div>;
+}
