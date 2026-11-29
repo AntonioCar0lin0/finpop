@@ -5,7 +5,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, GraduationCap, Sparkles, X } from
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MultiverseQuestions, MultiverseResult } from "./Multiverse";
+import { CharacterPicker, MultiverseQuestions, MultiverseResult } from "./Multiverse";
 import { createDiagnostic, type Preferences } from "@/lib/diagnostic-v2";
 import { Logo } from "@/components/brand/Logo";
 import { PopRadar } from "@/components/profile/PopRadar";
@@ -29,7 +29,7 @@ export function DiagnosticFlow() {
   const hasOnboarded = useFinPopStore((s) => s.hasOnboarded);
   const setName = useFinPopStore((s) => s.setName);
   const completeQuiz = useFinPopStore((s) => s.completeQuiz);
-  const setDemoProfile = useFinPopStore((s) => s.setDemoProfile);
+  const setDemoCharacter = useFinPopStore((s) => s.setDemoCharacter);
 
   const [step, setStep] = useState<Step>("intro");
   const [name, setLocalName] = useState(storedName);
@@ -80,7 +80,7 @@ export function DiagnosticFlow() {
               canClose={hasOnboarded}
               onDemo={(id) => {
                 setName(name);
-                setDemoProfile(id);
+                setDemoCharacter(id);
                 router.push("/trilha");
               }}
             />
@@ -123,7 +123,7 @@ function Intro({
   name: string;
   setName: (v: string) => void;
   onStart: () => void;
-  onDemo: (id: ProfileId) => void;
+  onDemo: (id: string) => void;
   canClose: boolean;
 }) {
   const [showDemo, setShowDemo] = useState(false);
@@ -203,21 +203,7 @@ function Intro({
               exit={{ opacity: 0, height: 0 }}
               className="mt-2 grid w-full max-w-xl grid-cols-1 gap-2 overflow-hidden sm:grid-cols-2"
             >
-              {PROFILE_LIST.map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => onDemo(p.id)}
-                  className="focus-ring card flex items-center gap-3 border-b-4 p-3 text-left transition-colors hover:bg-surface-2"
-                >
-                  <ProfileAvatar id={p.id} size={40} />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-extrabold">{p.character}</span>
-                    <span className="block truncate text-xs font-bold" style={{ color: p.color }}>
-                      {p.archetype}
-                    </span>
-                  </span>
-                </button>
-              ))}
+              <CharacterPicker onSelect={onDemo} />
             </motion.div>
           )}
         </AnimatePresence>
@@ -326,7 +312,7 @@ function Analyzing({ answers }: { answers: ProfileId[] }) {
       </motion.div>
       <div>
         <h2 className="text-2xl font-extrabold">Analisando seus padrões...</h2>
-        <p className="mt-1 text-sm text-muted">Cruzando suas respostas com os 5 arquétipos pop</p>
+        <p className="mt-1 text-sm text-muted">Cruzando suas respostas com os 15 arquétipos pop</p>
       </div>
       <div className="w-full max-w-sm space-y-3">
         {PROFILE_IDS.map((id, i) => (
@@ -365,35 +351,9 @@ function Result({ winner, answers }: { winner: ProfileId; answers: ProfileId[] }
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center py-10 text-center">
       {diagnostic && <MultiverseResult diagnostic={diagnostic} />}
-      <p className="eyebrow mt-8 text-violet-400">Seu perfil educacional de referência</p>
-      <motion.div
-        initial={{ scale: 0, rotate: -30 }}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={{ type: "spring", stiffness: 200, damping: 12, delay: 0.1 }}
-        className="my-6"
-      >
-        <ProfileAvatar id={winner} size={132} ring />
-      </motion.div>
-      <motion.h1
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
-        className="text-4xl font-extrabold tracking-tight sm:text-5xl"
-      >
-        {p.character}
-      </motion.h1>
-      <p className="mt-1 text-sm font-bold text-muted">
-        ou {p.altCharacter} · <i>{p.source}</i>
-      </p>
-      <span className="mt-3 rounded-full px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-white" style={{ background: p.color }}>
-        {p.archetype}
-      </span>
-      <p className="mt-5 max-w-lg text-lg font-bold italic leading-snug">“{p.tagline}”</p>
-
-      <div className="mt-8 grid w-full gap-4 text-left md:grid-cols-2">
+      <div className="mt-8 w-full text-left">
         <div className="card p-5">
-          <p className="eyebrow mb-2">Diagnóstico</p>
-          <p className="text-sm leading-relaxed">{p.diagnosis}</p>
+          <p className="eyebrow mb-2">Sua trilha de aprendizagem</p>
           <div className="mt-4 rounded-xl p-3" style={{ background: `${phase.color}18` }}>
             <p className="text-[11px] font-extrabold uppercase tracking-wider" style={{ color: phase.color }}>
               Sua fase inicial recomendada
@@ -409,10 +369,7 @@ function Result({ winner, answers }: { winner: ProfileId; answers: ProfileId[] }
             </div>
           )}
         </div>
-        <div className="card p-3">
-          <p className="eyebrow px-2 pt-2">Seus 5 eixos comportamentais</p>
-          <PopRadar scores={scores} active={winner} height={270} />
-        </div>
+
       </div>
 
       <Link
