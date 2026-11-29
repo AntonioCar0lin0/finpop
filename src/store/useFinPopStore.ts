@@ -7,6 +7,7 @@ import { CURRICULUM, findLesson } from "@/data/curriculum";
 import { DEMO_ANSWERS } from "@/data/profiles";
 import { computeScores, isPhaseComplete, pickWinner } from "@/lib/placement";
 import type { LessonResult, ProfileId, Scores } from "@/lib/types";
+import type { Diagnostic } from "@/lib/diagnostic-v2";
 import { todayKey } from "@/lib/utils";
 
 // ─────────────────────────────────────────────────────────────
@@ -49,6 +50,7 @@ interface FinPopData {
   answers: ProfileId[];
   scores: Scores;
   profile: ProfileId;
+  diagnostic: Diagnostic | null;
   viewedProfiles: ProfileId[];
   xp: number;
   coins: number;
@@ -65,7 +67,7 @@ interface FinPopData {
 interface FinPopActions {
   setName: (name: string) => void;
   toggleTheme: () => void;
-  completeQuiz: (answers: ProfileId[]) => ProfileId;
+  completeQuiz: (answers: ProfileId[], diagnostic?: Diagnostic) => ProfileId;
   setDemoProfile: (id: ProfileId) => void;
   completeLesson: (lessonId: string, mistakes: number) => LessonOutcome;
   loseHeart: () => void;
@@ -108,6 +110,7 @@ const initialData = (): FinPopData => {
     answers,
     scores: computeScores(answers),
     profile: "regina",
+    diagnostic: null,
     viewedProfiles: [],
     xp: 120,
     coins: 350,
@@ -134,13 +137,14 @@ export const useFinPopStore = create<FinPopState>()(
 
       toggleTheme: () => set((s) => ({ theme: s.theme === "dark" ? "light" : "dark" })),
 
-      completeQuiz: (answers) => {
+      completeQuiz: (answers, diagnostic) => {
         const scores = computeScores(answers);
         const winner = pickWinner(scores);
         set((s) => ({
           answers,
           scores,
           profile: winner,
+          diagnostic: diagnostic ?? null,
           source: "quiz",
           hasOnboarded: true,
           viewedProfiles: s.viewedProfiles.includes(winner) ? s.viewedProfiles : [...s.viewedProfiles, winner],
@@ -154,6 +158,7 @@ export const useFinPopStore = create<FinPopState>()(
           answers,
           scores: computeScores(answers),
           profile: id,
+          diagnostic: null,
           source: "demo",
           hasOnboarded: true,
           viewedProfiles: s.viewedProfiles.includes(id) ? s.viewedProfiles : [...s.viewedProfiles, id],
@@ -303,7 +308,8 @@ export const useFinPopStore = create<FinPopState>()(
     }),
     {
       name: "finpop-store-v1",
-      version: 1,
+      version: 2,
+      migrate: (persisted) => ({ ...(persisted as FinPopData), diagnostic: null }),
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
       partialize: (s) => {
