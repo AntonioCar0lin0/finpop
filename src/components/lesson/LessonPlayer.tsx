@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { findLesson } from "@/data/curriculum";
+import { personalizedCanOpen } from "@/lib/learning-plan";
+import { personalize } from "@/lib/personalization";
 import { PROFILES } from "@/data/profiles";
 import type { AiLessonContext, AiResponsePayload } from "@/lib/ai-mentor";
 import { burst, celebrate } from "@/lib/confetti";
@@ -27,6 +29,8 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
   const found = useMemo(() => findLesson(lessonId), [lessonId]);
 
   const profile = useFinPopStore((s) => s.profile);
+  const diagnostic = useFinPopStore(s=>s.diagnostic);
+  const experience = personalize(profile,diagnostic);
   const scores = useFinPopStore((s) => s.scores);
   const userName = useFinPopStore((s) => s.name);
   const xp = useFinPopStore((s) => s.xp);
@@ -37,7 +41,7 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
   const refillHearts = useFinPopStore((s) => s.refillHearts);
   const completeLesson = useFinPopStore((s) => s.completeLesson);
 
-  const [allowed] = useState(() => canOpenLesson(lessonId, profile, completed, scores));
+  const [allowed] = useState(() => diagnostic ? personalizedCanOpen(lessonId,diagnostic,completed,scores) : canOpenLesson(lessonId, profile, completed, scores));
   const [queue, setQueue] = useState<Exercise[]>(() => found?.lesson.exercises ?? []);
   const [pos, setPos] = useState(0);
   const [response, setResponse] = useState<ExerciseResponse>(null);
@@ -144,6 +148,7 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
           body: JSON.stringify({
             mode,
             profileId: profile,
+            diagnostic,
             userName,
             xp,
             scores,
@@ -160,7 +165,7 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
         setAiLoading(null);
       }
     },
-    [current, found, aiLoading, response, lessonId, verdict, profile, userName, xp, scores],
+    [current, found, aiLoading, response, lessonId, verdict, profile, userName, xp, scores, diagnostic],
   );
 
   // Enter = verificar / continuar
@@ -351,7 +356,7 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
                         <span>
                           {aiLoading === "explain"
                             ? "Personalizando explicação..."
-                            : `Explicar com IA (${PROFILES[profile].character})`}
+                            : `Explicar com IA (${experience.name})`}
                         </span>
                         <Sparkles className="h-3 w-3" />
                       </button>
@@ -444,7 +449,7 @@ function LessonComplete({
         </motion.h1>
         <p className="mt-2 text-muted">
           {outcome.phaseCompleted
-            ? `Você dominou “${phaseTitle}”. Seu ${PROFILES[profileId].character} interior está evoluindo!`
+            ? `Você dominou “${phaseTitle}”. Seu perfil financeiro está evoluindo!`
             : outcome.flawless
               ? "Sem perder nenhuma vida. Que mão de ferro! (+10 XP bônus)"
               : "Cada erro é um juro composto de aprendizado."}

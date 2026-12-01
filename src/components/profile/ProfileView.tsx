@@ -11,10 +11,15 @@ import { hasRiskTendency, scoresToPercent } from "@/lib/placement";
 import { PROFILE_IDS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useFinPopStore } from "@/store/useFinPopStore";
+import { learningPlan } from "@/lib/learning-plan";
+import { personalize } from "@/lib/personalization";
 import { PopRadar } from "./PopRadar";
+import { CharacterPicker, MultiverseResult } from "@/components/quiz/Multiverse";
+import { CHARACTERS } from "@/data/archetypes-v2";
 import { ProfileAvatar } from "./ProfileAvatar";
 
 export function ProfileView() {
+  const diagnostic = useFinPopStore((s) => s.diagnostic);
   const profileId = useFinPopStore((s) => s.profile);
   const scores = useFinPopStore((s) => s.scores);
   const xp = useFinPopStore((s) => s.xp);
@@ -46,6 +51,33 @@ export function ProfileView() {
     }
   };
 
+  const completed = useFinPopStore(s=>s.completed);
+  const experience = personalize(profileId, diagnostic, xp);
+  const plan = diagnostic ? learningPlan(diagnostic,completed,scores):null;
+  const nextPhase = plan?.phases.find(p=>p.lessons.some(l=>l.id===plan.active)) ?? phase;
+  const primary = CHARACTERS.find(c => c.id === diagnostic?.matches[0]?.id);
+  const setDemoCharacter = useFinPopStore(s => s.setDemoCharacter);
+  if (diagnostic) return (
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-extrabold">Meu Perfil Pop</h1>
+        <Link href="/diagnostico" className="card p-3 text-sm font-bold">Refazer diagnóstico</Link>
+      </header>
+      {source === "demo" && <p className="text-sm text-violet-400">Perfil simulado</p>}
+      <MultiverseResult diagnostic={diagnostic}/>
+      <section className="card p-5 space-y-3">
+        <h2 className="font-extrabold">Sua trilha de aprendizagem</h2>
+        <p>{nextPhase.emoji} {nextPhase.code}: {nextPhase.title}</p>
+        {(plan?.risk ?? risk) && <p className="text-amber-500 text-sm">Blindagem Anti-Golpe também recomendada.</p>}
+        <p className="text-sm text-muted">Nível {experience.current.level} · {experience.current.title} · {xp} XP</p>
+        <Link href="/trilha" className="font-bold text-violet-400">Continuar minha trilha →</Link>
+        <button className="block font-bold text-violet-400" onClick={async()=>{const text = "Meu match FinPop: "+(primary?.name??"Multiverso")+"! "+(primary?.tagline??""); try {if(navigator.share) await navigator.share({title:"FinPop",text}); else await navigator.clipboard.writeText(text);}catch{push({emoji:"⚠️",title:"Não foi possível compartilhar",description:"Tente novamente.",color:p.color});}}}>Compartilhar meu perfil</button>
+      </section>
+      <section className="card p-5 space-y-2" style={{borderColor:experience.color}}><h2 className="font-extrabold">Seu desenvolvimento</h2><p>Potencial: {experience.strength}</p><p>Atenção: {experience.warning}</p><p>Missão: {experience.mission}</p>{experience.evolution.map(l=><p key={l.level} className="text-sm">{xp>=l.minXp?"✓":"○"} {l.title} · {l.minXp} XP</p>)}</section>
+      <section className="card p-5"><h2 className="font-extrabold mb-3">Explore os 15 arquétipos</h2><CharacterPicker onSelect={setDemoCharacter}/></section>
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <header className="flex items-end justify-between gap-4">
@@ -69,6 +101,7 @@ export function ProfileView() {
       )}
 
       {/* ── Card estilo Spotify Wrapped ── */}
+      {diagnostic && <MultiverseResult diagnostic={diagnostic} />}
       <motion.section
         key={profileId}
         initial={{ opacity: 0, y: 20, rotate: -1 }}
@@ -232,30 +265,9 @@ export function ProfileView() {
 
       {/* ── Os 5 arquétipos ── */}
       <section>
-        <h3 className="mb-3 text-base font-extrabold">Conheça os 5 arquétipos</h3>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {PROFILE_LIST.map((o) => (
-            <button
-              key={o.id}
-              onClick={() => o.id !== profileId && switchTo(o.id)}
-              className={cn(
-                "focus-ring card flex items-start gap-3 border-b-4 p-4 text-left transition-colors",
-                o.id === profileId ? "" : "hover:bg-surface-2",
-              )}
-              style={o.id === profileId ? { borderColor: o.color } : undefined}
-              aria-pressed={o.id === profileId}
-            >
-              <ProfileAvatar id={o.id} size={44} />
-              <span className="min-w-0">
-                <span className="block text-sm font-extrabold">{o.character}</span>
-                <span className="block text-xs font-bold" style={{ color: o.color }}>
-                  {o.archetype}
-                </span>
-                <span className="mt-1 block text-xs italic text-muted">“{o.tagline}”</span>
-              </span>
-            </button>
-          ))}
-        </div>
+        <h3 className="mb-3 text-base font-extrabold">Explore o catálogo de personagens</h3>
+        <CharacterPicker onSelect={setDemoCharacter}/>
+
       </section>
     </div>
   );

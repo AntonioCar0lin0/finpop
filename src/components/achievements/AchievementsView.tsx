@@ -5,12 +5,14 @@ import { BookOpen, CalendarDays, Check, Crown, Flame, Gem, Gift, Lock, Medal, Za
 import { useEffect, useMemo, useState } from "react";
 import { DailyMissions } from "@/components/layout/DailyMissions";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { ACHIEVEMENTS, LEAGUE_SEED, WEEKLY_MISSIONS } from "@/data/gamification";
+import { ARCHETYPE_ACHIEVEMENTS, ACHIEVEMENTS, LEAGUE_SEED, WEEKLY_MISSIONS } from "@/data/gamification";
+import { ARCHETYPES } from "@/data/archetypes-v2";
 import { ALL_LESSONS } from "@/data/curriculum";
 import { PROFILES } from "@/data/profiles";
 import { burst } from "@/lib/confetti";
 import { cn } from "@/lib/utils";
 import { getUnlockedAchievements, useFinPopStore } from "@/store/useFinPopStore";
+import { personalize } from "@/lib/personalization";
 
 interface Row {
   id: string;
@@ -22,10 +24,11 @@ interface Row {
 
 export function AchievementsView() {
   const state = useFinPopStore();
+  const experience = personalize(state.profile,state.diagnostic,state.xp);
   const unlocked = useMemo(() => getUnlockedAchievements(state), [state]);
   const done = Object.keys(state.completed).length;
   const [rows, setRows] = useState<Row[] | null>(null);
-  const me: Row = { id: state.userId, name: state.name || "Você", xp: state.weekly.xp, emoji: PROFILES[state.profile].emoji, isMe: true };
+  const me: Row = { id: state.userId, name: state.name || "Você", xp: state.weekly.xp, emoji: experience.emoji, isMe: true };
 
   useEffect(() => {
     let alive = true;
@@ -65,6 +68,7 @@ export function AchievementsView() {
       <header>
         <p className="eyebrow">Conquistas & Ranking</p>
         <h1 className="text-2xl font-extrabold sm:text-3xl">Sua estante de troféus</h1>
+        <p className="text-sm text-muted">{experience.emoji} {experience.name} · {experience.current.title} · Foco: {experience.focus}</p>
       </header>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -143,7 +147,7 @@ export function AchievementsView() {
             <Medal className="h-5 w-5 text-amber-500" /> Badges
           </h2>
           <span className="text-xs font-extrabold tabular-nums text-muted">
-            {unlocked.size}/{ACHIEVEMENTS.length} desbloqueadas
+            {ACHIEVEMENTS.filter(a=>unlocked.has(a.id)).length}/{ACHIEVEMENTS.length} desbloqueadas
           </span>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -178,6 +182,15 @@ export function AchievementsView() {
         </div>
       </section>
 
+      <section className="card p-5 space-y-3">
+        <h2 className="font-extrabold">Conquistas do multiverso</h2>
+        <p className="text-sm text-muted">As missões práticas contam quando resgatadas no diagnóstico real, não na simulação.</p>
+        {[...ARCHETYPE_ACHIEVEMENTS].sort((a,b)=>Number(b.archetype===experience.id)-Number(a.archetype===experience.id)).map(a=>{
+          const done=a.lessons.filter(id=>state.completed[id]).length;
+          const count=Math.min(a.missions,state.archetypeMissionCounts?.[a.archetype]??0);
+          return <div key={a.id} className="rounded-xl border border-line p-3"><p className="font-bold">{unlocked.has(a.id)?"🏆":"🔒"} {a.title} · {ARCHETYPES.find(x=>x[0]===a.archetype)?.[1]}</p><p className="text-xs text-muted">{a.lessons.map(id=>ALL_LESSONS.find(l=>l.id===id)?.title??id).join(" + ")}</p><p className="text-sm">Lições {done}/2 · Missões {count}/{a.missions}</p><ProgressBar value={(done+count)/5*100} color={experience.color} height={8} label={a.title}/></div>;
+        })}
+      </section>
       {/* ── Ranking ── */}
       <section className="card overflow-hidden">
         <div className="flex items-center justify-between gap-3 border-b-2 border-line bg-gradient-to-r from-emerald-500/15 to-transparent p-5">

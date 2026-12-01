@@ -4,6 +4,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, BadgeCheck, CheckCircle2, Lock, PlayCircle, Sparkles, Unlock } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { useFinPopStore } from "@/store/useFinPopStore";
+import { personalize } from "@/lib/personalization";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { Button } from "@/components/ui/button";
 import { PROFILES } from "@/data/profiles";
@@ -48,6 +50,8 @@ export function PhaseSection({
   onSelect,
 }: Props) {
   const nodeRefs = useRef<Record<string, TrailNodeHandle | null>>({});
+  const diagnostic = useFinPopStore(s=>s.diagnostic);
+  const experience = personalize(userProfile,diagnostic);
   const points = phase.lessons.map((_, i) => nodePosition(globalStart + i, i));
   const height = TOP_PAD + (phase.lessons.length - 1) * STEP_Y + 70;
   const doneCount = phase.lessons.filter((l) => completed[l.id]).length;
@@ -181,7 +185,7 @@ export function PhaseSection({
           aria-hidden
         >
           <div className="animate-float">
-            <ProfileAvatar id={isRecommended ? userProfile : phase.target} size={80} ring={isRecommended} />
+            {diagnostic ? <span className="text-4xl" style={{color:experience.color}}>{experience.emoji}</span> : <ProfileAvatar id={isRecommended ? userProfile : phase.target} size={80} ring={isRecommended} />}
           </div>
           <span className="max-w-[120px] text-center text-[11px] font-extrabold uppercase tracking-wide text-muted">
             {isRecommended ? "Você está aqui" : `Alvo: ${target.character}`}

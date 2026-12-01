@@ -7,20 +7,26 @@ import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { getEvolution, PROFILES } from "@/data/profiles";
 import { useFinPopStore } from "@/store/useFinPopStore";
-import { ProfileChips } from "./DemoSwitcher";
+import { personalize } from "@/lib/personalization";
+import { CharacterMark } from "@/components/quiz/Multiverse";
+import { CHARACTERS, ARCHETYPES } from "@/data/archetypes-v2";
 
 export function ArchetypeCard() {
   const profileId = useFinPopStore((s) => s.profile);
   const xp = useFinPopStore((s) => s.xp);
   const source = useFinPopStore((s) => s.source);
+  const diagnostic = useFinPopStore(s=>s.diagnostic);
+  const primary = CHARACTERS.find(c=>c.id===diagnostic?.matches[0]?.id);
+  const archetype = ARCHETYPES.find(a=>a[0]===primary?.archetype);
   const p = PROFILES[profileId];
-  const evo = getEvolution(p, xp);
+  const experience = personalize(profileId, diagnostic, xp);
+  const evo = experience;
 
   return (
     <div className="card overflow-hidden">
       <div
         className="relative px-5 pb-4 pt-5"
-        style={{ background: `linear-gradient(135deg, ${p.color}26, transparent 70%)` }}
+        style={{ background: `linear-gradient(135deg, ${experience.color}26, transparent 70%)` }}
       >
         <div className="flex items-center justify-between">
           <p className="eyebrow">Arquétipo ativo</p>
@@ -32,7 +38,7 @@ export function ArchetypeCard() {
         </div>
         <AnimatePresence mode="wait">
           <motion.div
-            key={profileId}
+            key={primary?.id ?? profileId}
             initial={{ opacity: 0, x: 16 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -16 }}
@@ -40,12 +46,12 @@ export function ArchetypeCard() {
             className="mt-3 flex items-center gap-4"
           >
             <div className="animate-float">
-              <ProfileAvatar id={profileId} size={60} />
+              {primary ? <CharacterMark character={primary} size={60}/> : <ProfileAvatar id={profileId} size={60} />}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-lg font-extrabold">{p.character}</p>
-              <p className="truncate text-xs font-bold" style={{ color: p.color }}>
-                {p.archetype}
+              <p className="truncate text-lg font-extrabold">{primary?.name ?? p.character}</p>
+              <p className="truncate text-xs font-bold" style={{ color: experience.color }}>
+                {archetype?.[1] ?? p.archetype}
               </p>
             </div>
           </motion.div>
@@ -58,7 +64,7 @@ export function ArchetypeCard() {
             </span>
             <span className="shrink-0 font-bold tabular-nums text-muted">{xp} XP</span>
           </div>
-          <ProgressBar value={evo.progress} color={p.color} height={12} label="Progresso de evolução" />
+          <ProgressBar value={evo.progress} color={experience.color} height={12} label="Progresso de evolução" />
           <p className="mt-1.5 text-[11px] font-semibold text-subtle">
             {evo.next ? (
               <>
@@ -75,7 +81,7 @@ export function ArchetypeCard() {
         <p className="mb-3 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-muted">
           <GraduationCap className="h-3.5 w-3.5 text-violet-400" /> Simular outro perfil
         </p>
-        <ProfileChips size={38} />
+        <Link href="/perfil" className="text-sm font-bold text-violet-400">Explorar todos os personagens →</Link>
         <Link
           href="/perfil"
           className="focus-ring mt-4 flex items-center justify-between rounded-xl px-1 text-xs font-extrabold uppercase tracking-wide text-violet-400 hover:text-violet-300"

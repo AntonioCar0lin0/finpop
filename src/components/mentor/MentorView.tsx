@@ -1,4 +1,8 @@
 "use client";
+import { CharacterMark } from "@/components/quiz/Multiverse";
+import { personalize } from "@/lib/personalization";
+import type { Diagnostic } from "@/lib/diagnostic-v2";
+
 
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Bot, Compass, Loader2, RotateCcw, Send, Sparkles, User } from "lucide-react";
@@ -68,11 +72,11 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
   });
 }
 
-function createWelcomeMessage(profileId: ProfileId): AiChatMessage {
+function createWelcomeMessage(profileId: ProfileId, diagnostic?: Diagnostic | null): AiChatMessage {
   return {
     id: `welcome-${profileId}-${Date.now()}`,
     role: "assistant",
-    content: PROFILE_COACH_VOICE[profileId].greeting,
+    content: diagnostic ? `Olá! Sou o FinBot. Seu match é **${personalize(profileId,diagnostic).name}**. Vamos trabalhar ${personalize(profileId,diagnostic).focus.toLowerCase()} com exemplos do seu universo.` : PROFILE_COACH_VOICE[profileId].greeting,
     timestamp: new Date().toISOString(),
     provider: "finpop-engine",
   };
@@ -84,25 +88,28 @@ export function MentorView() {
   const xp = useFinPopStore((s) => s.xp);
   const scores = useFinPopStore((s) => s.scores);
 
+  const diagnostic = useFinPopStore(s=>s.diagnostic);
+  const experience = personalize(profileId,diagnostic,xp);
+  const identity = experience.character?.id ?? profileId;
   const profile = PROFILES[profileId];
   const recommendedPhase = getPhase(profile.recommendedPhaseId);
 
-  const [messages, setMessages] = useState<AiChatMessage[]>(() => [createWelcomeMessage(profileId)]);
-  const [suggestions, setSuggestions] = useState<string[]>(() => PROFILE_SUGGESTIONS[profileId]);
+  const [messages, setMessages] = useState<AiChatMessage[]>(() => [createWelcomeMessage(profileId, diagnostic)]);
+  const [suggestions, setSuggestions] = useState<string[]>(() => experience.suggestions);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [lastProvider, setLastProvider] = useState<"gemini" | "openai" | "finpop-engine">("finpop-engine");
   const bottomRef = useRef<HTMLDivElement>(null);
-  const prevProfileRef = useRef<ProfileId>(profileId);
+  const prevProfileRef = useRef(identity);
 
   // Quando o usuário troca de perfil (ex: Modo Apresentação), atualiza saudação e sugestões
   useEffect(() => {
-    if (prevProfileRef.current !== profileId) {
-      prevProfileRef.current = profileId;
-      setMessages([createWelcomeMessage(profileId)]);
-      setSuggestions(PROFILE_SUGGESTIONS[profileId]);
+    if (prevProfileRef.current !== identity) {
+      prevProfileRef.current = identity;
+      setMessages([createWelcomeMessage(profileId, diagnostic)]);
+      setSuggestions(experience.suggestions);
     }
-  }, [profileId]);
+  }, [identity, profileId, diagnostic]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -131,6 +138,7 @@ export function MentorView() {
           body: JSON.stringify({
             mode: "chat",
             profileId,
+            diagnostic,
             userName,
             xp,
             scores,
@@ -164,12 +172,12 @@ export function MentorView() {
         setLoading(false);
       }
     },
-    [loading, profileId, userName, xp, scores, messages],
+    [loading, profileId, userName, xp, scores, messages, diagnostic],
   );
 
   const resetChat = () => {
-    setMessages([createWelcomeMessage(profileId)]);
-    setSuggestions(PROFILE_SUGGESTIONS[profileId]);
+    setMessages([createWelcomeMessage(profileId, diagnostic)]);
+    setSuggestions(experience.suggestions);
   };
 
   return (
@@ -182,7 +190,7 @@ export function MentorView() {
           </p>
           <h1 className="text-2xl font-extrabold sm:text-3xl">FinBot · Mentor Pop IA</h1>
           <p className="mt-0.5 text-sm text-muted">
-            Conselhos financeiros e simulações adaptados ao perfil <b className="text-fg">{profile.character}</b>.
+            Conselhos financeiros e simulações adaptados ao perfil <b className="text-fg">{experience.name}</b>.
           </p>
         </div>
         <button
@@ -196,18 +204,18 @@ export function MentorView() {
       {/* ── Banner de contexto do Arquétipo ativo ── */}
       <div
         className="card flex flex-wrap items-center justify-between gap-3 p-4"
-        style={{ borderColor: `${profile.color}55`, background: `linear-gradient(135deg, ${profile.color}14, transparent 75%)` }}
+        style={{ borderColor: `${experience.color}55`, background: `linear-gradient(135deg, ${experience.color}14, transparent 75%)` }}
       >
         <div className="flex items-center gap-3">
-          <ProfileAvatar id={profileId} size={46} />
+          {experience.character?<CharacterMark character={experience.character} size={46}/>:<span className="text-3xl">{experience.emoji}</span>}
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-extrabold">{profile.character}</span>
+              <span className="text-sm font-extrabold">{experience.name}</span>
               <span
                 className="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase text-white"
-                style={{ background: profile.color }}
+                style={{ background: experience.color }}
               >
-                {profile.archetype}
+                {experience.archetype}
               </span>
             </div>
             <p className="mt-0.5 text-xs text-muted">
@@ -226,7 +234,7 @@ export function MentorView() {
           <Link
             href="/trilha"
             className="focus-ring inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-extrabold uppercase"
-            style={{ color: profile.color, background: `${profile.color}1a` }}
+            style={{ color: experience.color, background: `${experience.color}1a` }}
           >
             <Compass className="h-3.5 w-3.5" /> Trilha
           </Link>
@@ -253,7 +261,7 @@ export function MentorView() {
                 ) : (
                   <div
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow"
-                    style={{ background: `linear-gradient(135deg, ${profile.gradient[0]}, ${profile.gradient[1]})` }}
+                    style={{ background: `linear-gradient(135deg, ${experience.theme.color}, ${experience.theme.secondary})` }}
                   >
                     <Bot className="h-5 w-5" />
                   </div>
@@ -278,12 +286,12 @@ export function MentorView() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-3">
             <div
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white"
-              style={{ background: profile.color }}
+              style={{ background: experience.color }}
             >
               <Loader2 className="h-5 w-5 animate-spin" />
             </div>
             <div className="rounded-2xl rounded-tl-sm border-2 border-line bg-surface-2 px-4 py-3 text-xs font-extrabold text-muted">
-              FinBot está analisando seu perfil {profile.character}...
+              FinBot está analisando seu perfil {experience.name}...
             </div>
           </motion.div>
         )}
@@ -293,7 +301,7 @@ export function MentorView() {
       {/* ── Sugestões rápidas de perguntas do Perfil Pop ── */}
       <div>
         <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-muted">
-          Perguntas recomendadas para {profile.character}:
+          Perguntas recomendadas para {experience.name}:
         </p>
         <div className="flex flex-wrap gap-2">
           {suggestions.map((s) => (
@@ -304,7 +312,7 @@ export function MentorView() {
               onClick={() => void sendMessage(s)}
               className="focus-ring flex items-center gap-1.5 rounded-xl border-2 border-b-4 border-line bg-surface px-3 py-2 text-left text-xs font-bold transition-colors hover:border-violet-500/50 hover:bg-surface-2 disabled:opacity-50"
             >
-              <Sparkles className="h-3.5 w-3.5 shrink-0" style={{ color: profile.color }} />
+              <Sparkles className="h-3.5 w-3.5 shrink-0" style={{ color: experience.color }} />
               <span>{s}</span>
               <ArrowRight className="h-3 w-3 shrink-0 text-muted" />
             </button>

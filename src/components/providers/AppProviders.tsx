@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useFinPopStore } from "@/store/useFinPopStore";
+import { personalize } from "@/lib/personalization";
 import { Splash } from "./Splash";
 
 /**
@@ -29,6 +30,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     document.documentElement.classList.toggle("dark", theme === "dark");
   }, [theme, hydrated]);
 
+  const profile = useFinPopStore(s=>s.profile);
+  const diagnostic = useFinPopStore(s=>s.diagnostic);
+  useEffect(()=>{if(hydrated) document.documentElement.style.setProperty("--pop-accent",personalize(profile,diagnostic).color);},[hydrated,profile,diagnostic]);
   useServerSync(hydrated);
 
   if (!hydrated) return <Splash />;

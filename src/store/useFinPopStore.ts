@@ -2,11 +2,13 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { ACHIEVEMENTS, DAILY_MISSIONS, type DailyMissionId } from "@/data/gamification";
+import { ARCHETYPE_ACHIEVEMENTS, ACHIEVEMENTS, DAILY_MISSIONS, type DailyMissionId } from "@/data/gamification";
 import { CURRICULUM, findLesson } from "@/data/curriculum";
 import { DEMO_ANSWERS } from "@/data/profiles";
 import { computeScores, isPhaseComplete, pickWinner } from "@/lib/placement";
 import type { LessonResult, ProfileId, Scores } from "@/lib/types";
+import { personalize } from "@/lib/personalization";
+import { demoDiagnostic, type Diagnostic } from "@/lib/diagnostic-v2";
 import { todayKey } from "@/lib/utils";
 
 // ─────────────────────────────────────────────────────────────
@@ -49,6 +51,8 @@ interface FinPopData {
   answers: ProfileId[];
   scores: Scores;
   profile: ProfileId;
+  diagnostic: Diagnostic | null;
+  archetypeMissionCounts: Record<string, number>;
   viewedProfiles: ProfileId[];
   xp: number;
   coins: number;
@@ -65,8 +69,9 @@ interface FinPopData {
 interface FinPopActions {
   setName: (name: string) => void;
   toggleTheme: () => void;
-  completeQuiz: (answers: ProfileId[]) => ProfileId;
+  completeQuiz: (answers: ProfileId[], diagnostic?: Diagnostic) => ProfileId;
   setDemoProfile: (id: ProfileId) => void;
+  setDemoCharacter: (id: string) => void;
   completeLesson: (lessonId: string, mistakes: number) => LessonOutcome;
   loseHeart: () => void;
   refillHearts: () => boolean;
@@ -108,6 +113,8 @@ const initialData = (): FinPopData => {
     answers,
     scores: computeScores(answers),
     profile: "regina",
+    diagnostic: null,
+    archetypeMissionCounts: {},
     viewedProfiles: [],
     xp: 120,
     coins: 350,
@@ -134,13 +141,14 @@ export const useFinPopStore = create<FinPopState>()(
 
       toggleTheme: () => set((s) => ({ theme: s.theme === "dark" ? "light" : "dark" })),
 
-      completeQuiz: (answers) => {
+      completeQuiz: (answers, diagnostic) => {
         const scores = computeScores(answers);
         const winner = pickWinner(scores);
         set((s) => ({
           answers,
           scores,
           profile: winner,
+          diagnostic: diagnostic ?? null,
           source: "quiz",
           hasOnboarded: true,
           viewedProfiles: s.viewedProfiles.includes(winner) ? s.viewedProfiles : [...s.viewedProfiles, winner],
@@ -154,10 +162,18 @@ export const useFinPopStore = create<FinPopState>()(
           answers,
           scores: computeScores(answers),
           profile: id,
+          diagnostic: null,
           source: "demo",
           hasOnboarded: true,
           viewedProfiles: s.viewedProfiles.includes(id) ? s.viewedProfiles : [...s.viewedProfiles, id],
         }));
+      },
+
+      setDemoCharacter: (id) => {
+        const demo = demoDiagnostic(id);
+        if (!demo) return;
+        get().setDemoProfile(demo.educationalProfile);
+        set({ diagnostic: demo.diagnostic });
       },
 
       completeLesson: (lessonId, mistakes) => {
@@ -242,7 +258,10 @@ export const useFinPopStore = create<FinPopState>()(
         const m = DAILY_MISSIONS.find((x) => x.id === id);
         if (!m) return;
         const xp = m.reward.xp ?? 0;
+        const archetype = personalize(s.profile,s.diagnostic).id;
+        const counts = s.archetypeMissionCounts ?? {};
         set({
+          archetypeMissionCounts: id==="practical" && s.source==="quiz" ? {...counts,[archetype]:(counts[archetype]??0)+1}:counts,
           xp: s.xp + xp,
           coins: s.coins + (m.reward.coins ?? 0),
           daily: { ...s.daily, claimed: [...s.daily.claimed, id] },
@@ -286,6 +305,7 @@ export const useFinPopStore = create<FinPopState>()(
         const fresh = initialData();
         set((s) => ({
           completed: {},
+          archetypeMissionCounts: {},
           xp: fresh.xp,
           coins: fresh.coins,
           hearts: fresh.hearts,
@@ -303,7 +323,8 @@ export const useFinPopStore = create<FinPopState>()(
     }),
     {
       name: "finpop-store-v1",
-      version: 1,
+      version: 3,
+      migrate: (persisted) => ({ ...(persisted as FinPopData), diagnostic: (persisted as FinPopData).diagnostic ?? null, archetypeMissionCounts: (persisted as FinPopData).archetypeMissionCounts ?? {} }),
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
       partialize: (s) => {
@@ -333,7 +354,8 @@ export function getUnlockedAchievements(s: FinPopData): Set<string> {
   if (done.length >= 10) ids.add("maratona");
   if (s.coins >= 500) ids.add("rico");
   if (CURRICULUM.every((p) => isPhaseComplete(p.id, s.completed))) ids.add("lenda");
-  return new Set(ACHIEVEMENTS.filter((a) => ids.has(a.id)).map((a) => a.id));
+  for(const a of ARCHETYPE_ACHIEVEMENTS) if(a.lessons.every(id=>s.completed[id])&&(s.archetypeMissionCounts?.[a.archetype]??0)>=a.missions)ids.add(a.id);
+  return new Set([...ACHIEVEMENTS,...ARCHETYPE_ACHIEVEMENTS].filter((a) => ids.has(a.id)).map((a) => a.id));
 }
 
 export type { FinPopData };

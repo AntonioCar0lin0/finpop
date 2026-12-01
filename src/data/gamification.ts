@@ -88,3 +88,23 @@ export const LEAGUE_SEED = [
   { name: "Mateus V.", xp: 74, emoji: "🐢" },
   { name: "Júlia P.", xp: 41, emoji: "🐝" },
 ];
+
+import type { ArchetypeId } from "./archetypes-v2";
+export interface ArchetypeAchievement extends AchievementDef { archetype:ArchetypeId; lessons:string[]; missions:number }
+export const ARCHETYPE_ACHIEVEMENTS:ArchetypeAchievement[] = ([
+ ["luxurious","Luxo Consciente","1-1","1-3",3],
+ ["emotional","Pausa de Ouro","1-1","1-boss",3],
+ ["hedonist","Rolê Planejado","2-2","2-boss",3],
+ ["chaotic","Detetive do Pix","2-1","2-3",3],
+ ["survivor","Base Segura","2-2","3-3",3],
+ ["frugal","Lazer Sem Culpa","3-3","3-boss",3],
+ ["accumulator","Patrimônio com Propósito","3-2","3-3",3],
+ ["gambler","Escudo Contra Atalhos","e-1","e-2",3],
+ ["entrepreneur","Caixa de Empreendedor","2-1","2-2",3],
+ ["strategist","Plano em Ação","4-2","4-3",3],
+ ["balanced","Balança de Ouro","2-2","3-boss",3],
+ ["provider","Proteção de Quem Importa","2-2","3-3",3],
+ ["dreamer","Sonho com Prazo","2-3","3-3",3],
+ ["detached","Autonomia Consciente","2-1","3-3",3],
+ ["ambitious","Crescimento Sustentável","e-2","4-2",3],
+] as const).map(([archetype,title,a,b,missions])=>({id:"pop-"+archetype,archetype,title,description:"Conclua as duas lições indicadas e resgate três missões práticas deste arquétipo.",icon:Award,color:"#8B5CF6",lessons:[a,b],missions}));

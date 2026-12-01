@@ -16,6 +16,9 @@ import {
   recommendedPhaseIndex,
 } from "@/lib/placement";
 import { useFinPopStore } from "@/store/useFinPopStore";
+import { CharacterMark } from "@/components/quiz/Multiverse";
+import { learningPlan } from "@/lib/learning-plan";
+import { personalize } from "@/lib/personalization";
 import { PhaseSection } from "./PhaseSection";
 
 export function TrailMap() {
@@ -24,55 +27,61 @@ export function TrailMap() {
   const scores = useFinPopStore((s) => s.scores);
   const [selected, setSelected] = useState<string | null>(null);
 
+  const diagnostic = useFinPopStore(s=>s.diagnostic);
+  const experience = personalize(profileId, diagnostic);
   const profile = PROFILES[profileId];
+  const plan = useMemo(()=>diagnostic ? learningPlan(diagnostic,completed,scores):null,[diagnostic,completed,scores]);
   const recIdx = recommendedPhaseIndex(profileId);
-  const activeId = getActiveLessonId(profileId, completed);
-  const riskAlert = hasRiskTendency(profileId, scores);
+  const recommended = plan ? plan.phases.find(p=>p.lessons.some(l=>l.id===plan.active)) ?? plan.phases[0] : CURRICULUM[recIdx];
+  const activeId = plan ? plan.active : getActiveLessonId(profileId, completed);
+  const riskAlert = plan ? plan.risk : hasRiskTendency(profileId, scores);
 
   const model = useMemo(() => {
     let g = 0;
-    return CURRICULUM.map((phase, idx) => {
+    return (plan?.phases ?? CURRICULUM).map((phase) => {
+      const idx = CURRICULUM.findIndex(p=>p.id===phase.id);
       const start = g;
       g += phase.lessons.length;
       return {
         phase,
         idx,
         start,
-        status: getPhaseStatus(idx, profileId, completed, scores),
-        nodes: phase.lessons.map((l) => getNodeStatus(l.id, idx, profileId, completed, activeId, scores)),
+        status: plan ? (phase.lessons.every(l=>completed[l.id]) ? "COMPLETED" as const : phase.id===recommended.id ? "CURRENT" as const : "UNLOCKED_NEXT" as const) : getPhaseStatus(idx, profileId, completed, scores),
+        nodes: phase.lessons.map((l) => plan ? (completed[l.id] ? "completed" as const : l.id===activeId ? "active" as const : "locked" as const) : getNodeStatus(l.id, idx, profileId, completed, activeId, scores)),
       };
     });
-  }, [profileId, completed, activeId, scores]);
+  }, [profileId, completed, activeId, scores, plan, recommended.id]);
 
   // Ao trocar de perfil ou abrir a trilha: rolar até o nó ativo
   useEffect(() => {
     setSelected(null);
-    const target = CURRICULUM[recIdx]?.id;
+    const target = recommended.id;
     const el = target ? document.getElementById(target) : null;
     if (!el) return;
     const t = setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 250);
     return () => clearTimeout(t);
-  }, [profileId, recIdx]);
+  }, [profileId, recommended.id]);
 
   return (
     <div>
       {/* Cabeçalho do nivelamento */}
       <motion.div
-        key={profileId}
+        key={experience.character?.id ?? profileId}
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         className="card mb-8 flex items-center gap-4 p-4"
-        style={{ borderColor: `${profile.color}55` }}
+        style={{ borderColor: `${experience.color}55` }}
       >
-        <ProfileAvatar id={profileId} size={52} />
+        {experience.character?<CharacterMark character={experience.character} size={52}/>:<span className="text-4xl">{experience.emoji}</span>}
         <div className="min-w-0 flex-1">
           <p className="eyebrow flex items-center gap-1.5">
             <Compass className="h-3.5 w-3.5" /> Nivelamento do Diagnóstico Pop
           </p>
           <p className="mt-0.5 text-sm font-semibold leading-snug text-muted">
-            Como <b className="text-fg">{profile.character}</b>, sua jornada começa na{" "}
-            <b style={{ color: profile.color }}>{CURRICULUM[recIdx].code}</b>.
-            {recIdx > 0 && " As fases anteriores foram niveladas — revise quando quiser."}
+            Como <b className="text-fg">{experience.name}</b>, sua jornada começa na{" "}
+            <b style={{ color: experience.color }}>{recommended.code}</b>.
+            {!plan && recIdx > 0 && " As fases anteriores foram niveladas — revise quando quiser."}
+            <span className="block mt-2">Foco: {experience.focus}{experience.secondary.length>0 && " · Também: "+experience.secondary.map(s=>s.focus).join(", ")}</span>
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -84,7 +93,7 @@ export function TrailMap() {
             <Bot className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Mentor IA</span>
           </Link>
           <button
-            onClick={() => document.getElementById(CURRICULUM[recIdx].id)?.scrollIntoView({ behavior: "smooth" })}
+            onClick={() => document.getElementById(recommended.id)?.scrollIntoView({ behavior: "smooth" })}
             className="focus-ring hidden shrink-0 items-center gap-1 rounded-xl border-2 border-b-4 border-line px-3 py-2 text-xs font-extrabold uppercase text-muted hover:text-fg sm:flex"
           >
             Ir <ArrowDown className="h-3.5 w-3.5" />
@@ -107,7 +116,7 @@ export function TrailMap() {
             status={m.status}
             nodeStatuses={m.nodes}
             completed={completed}
-            isRecommended={m.idx === recIdx}
+            isRecommended={m.phase.id === recommended.id}
             showRiskAlert={riskAlert && m.phase.id === "fase-2-5" && m.status !== "COMPLETED"}
             userProfile={profileId}
             selectedId={selected}
