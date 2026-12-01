@@ -1,5 +1,6 @@
 "use client";
 import { CharacterMark } from "@/components/quiz/Multiverse";
+import { learningPlan } from "@/lib/learning-plan";
 import { personalize } from "@/lib/personalization";
 import type { Diagnostic } from "@/lib/diagnostic-v2";
 
@@ -87,12 +88,17 @@ export function MentorView() {
   const userName = useFinPopStore((s) => s.name);
   const xp = useFinPopStore((s) => s.xp);
   const scores = useFinPopStore((s) => s.scores);
+  const completed = useFinPopStore((s) => s.completed);
 
-  const diagnostic = useFinPopStore(s=>s.diagnostic);
-  const experience = personalize(profileId,diagnostic,xp);
+  const diagnostic = useFinPopStore((s) => s.diagnostic);
+  const experience = personalize(profileId, diagnostic, xp);
   const identity = experience.character?.id ?? profileId;
   const profile = PROFILES[profileId];
-  const recommendedPhase = getPhase(profile.recommendedPhaseId);
+  const plan = diagnostic ? learningPlan(diagnostic, completed, scores) : null;
+  const recommendedPhase =
+    plan?.phases.find((p) => p.lessons.some((l) => l.id === plan.active)) ??
+    plan?.phases[0] ??
+    getPhase(profile.recommendedPhaseId);
 
   const [messages, setMessages] = useState<AiChatMessage[]>(() => [createWelcomeMessage(profileId, diagnostic)]);
   const [suggestions, setSuggestions] = useState<string[]>(() => experience.suggestions);
@@ -185,7 +191,7 @@ export function MentorView() {
       {/* ── Cabeçalho do Mentor IA ── */}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow flex items-center gap-1.5 text-pink-400">
+          <p className="eyebrow flex items-center gap-1.5 text-pink-600 dark:text-pink-400">
             <Sparkles className="h-3.5 w-3.5" /> Inteligência Artificial Personalizada
           </p>
           <h1 className="text-2xl font-extrabold sm:text-3xl">FinBot · Mentor Pop IA</h1>

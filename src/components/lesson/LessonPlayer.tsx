@@ -168,17 +168,22 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
     [current, found, aiLoading, response, lessonId, verdict, profile, userName, xp, scores, diagnostic],
   );
 
-  // Enter = verificar / continuar
+  // Enter = verificar / continuar (sem sequestrar modais ou botões focados)
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if (e.key !== "Enter" || outcome || gameOver) return;
+      if (e.key !== "Enter" || outcome || gameOver || confirmExit) return;
+      const active = document.activeElement as HTMLElement | null;
+      if (active && ["BUTTON", "A", "INPUT", "TEXTAREA", "SELECT"].includes(active.tagName)) {
+        // Permite o comportamento nativo do botão/link focado (ex.: Pedir Dica da IA, Explicar com IA, Sair)
+        return;
+      }
       e.preventDefault();
       if (verdict) next();
       else check();
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
-  }, [verdict, next, check, outcome, gameOver]);
+  }, [verdict, next, check, outcome, gameOver, confirmExit]);
 
   if (!found || !allowed) return null;
   const { phase, lesson } = found;
@@ -274,7 +279,7 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
                     type="button"
                     disabled={aiLoading === "hint"}
                     onClick={() => void askLessonAi("lesson_hint")}
-                    className="focus-ring inline-flex items-center gap-2 rounded-xl border-2 border-b-4 border-pink-500/40 bg-pink-500/10 px-3.5 py-2 text-xs font-extrabold uppercase tracking-wide text-pink-400 transition-colors hover:bg-pink-500/20 disabled:opacity-50"
+                    className="focus-ring inline-flex items-center gap-2 rounded-xl border-2 border-b-4 border-pink-500/40 bg-pink-500/10 px-3.5 py-2 text-xs font-extrabold uppercase tracking-wide text-pink-600 transition-colors hover:bg-pink-500/20 disabled:opacity-50 dark:text-pink-400"
                   >
                     {aiLoading === "hint" ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -326,7 +331,7 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
                   <p className={cn("text-xl font-extrabold", verdict === "correct" ? "text-emerald-500" : "text-rose-500")}>
                     {verdict === "correct" ? praise : "Resposta correta:"}
                   </p>
-                  {verdict === "wrong" && <p className="mt-0.5 text-sm font-extrabold text-rose-400">{correctAnswerText(current)}</p>}
+                  {verdict === "wrong" && <p className="mt-0.5 text-sm font-extrabold text-rose-600 dark:text-rose-400">{correctAnswerText(current)}</p>}
                   {current.type === "IMPACT_CALCULATOR_CHOICE" && (
                     <ul className="mt-2 space-y-0.5 text-sm font-semibold tabular-nums">
                       {current.breakdown.map((b) => (
@@ -346,7 +351,7 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
                         type="button"
                         disabled={aiLoading === "explain"}
                         onClick={() => void askLessonAi("lesson_explain")}
-                        className="focus-ring inline-flex items-center gap-1.5 rounded-xl border-2 border-violet-500/50 bg-violet-500/15 px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide text-violet-300 transition-colors hover:bg-violet-500/25 disabled:opacity-50"
+                        className="focus-ring inline-flex items-center gap-1.5 rounded-xl border-2 border-violet-500/50 bg-violet-500/15 px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide text-violet-700 transition-colors hover:bg-violet-500/25 disabled:opacity-50 dark:text-violet-300"
                       >
                         {aiLoading === "explain" ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />

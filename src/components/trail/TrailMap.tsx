@@ -78,16 +78,17 @@ export function TrailMap() {
             <Compass className="h-3.5 w-3.5" /> Nivelamento do Diagnóstico Pop
           </p>
           <p className="mt-0.5 text-sm font-semibold leading-snug text-muted">
-            Como <b className="text-fg">{experience.name}</b>, sua jornada começa na{" "}
+            Como <b className="text-fg">{experience.name}</b>,{" "}
+            {Object.keys(completed).length > 0 ? "seu próximo passo é na " : "sua jornada começa na "}
             <b style={{ color: experience.color }}>{recommended.code}</b>.
             {!plan && recIdx > 0 && " As fases anteriores foram niveladas — revise quando quiser."}
-            <span className="block mt-2">Foco: {experience.focus}{experience.secondary.length>0 && " · Também: "+experience.secondary.map(s=>s.focus).join(", ")}</span>
+            <span className="mt-2 block">Foco: {experience.focus}{experience.secondary.length>0 && " · Também: "+experience.secondary.map(s=>s.focus).join(", ")}</span>
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Link
             href="/mentor"
-            className="focus-ring flex items-center gap-1.5 rounded-xl border-2 border-b-4 border-pink-500/40 bg-pink-500/10 px-3 py-2 text-xs font-extrabold uppercase text-pink-400 hover:bg-pink-500/20"
+            className="focus-ring flex items-center gap-1.5 rounded-xl border-2 border-b-4 border-pink-500/40 bg-pink-500/10 px-3 py-2 text-xs font-extrabold uppercase text-pink-600 hover:bg-pink-500/20 dark:text-pink-400"
             title="Tirar dúvidas com o FinBot IA"
           >
             <Bot className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Mentor IA</span>

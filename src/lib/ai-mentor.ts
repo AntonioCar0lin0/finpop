@@ -462,13 +462,117 @@ function generateLessonExplanation(ctx: AiLessonContext, profileId: ProfileId): 
 
 
 export function generateLocalMentorResponse(payload: AiRequestPayload): AiResponsePayload {
- const result=generateLegacyMentorResponse(payload);
- if(!payload.diagnostic)return result;
- const experience=personalize(payload.profileId,payload.diagnostic,payload.xp);
- // Preserve the mathematical/lesson explanation; remove obsolete character references.
- let reply=result.reply;
- const legacy=PROFILES[payload.profileId]??PROFILES.regina;
- reply=reply.split(legacy.character).join(experience.name).split(legacy.archetype).join(experience.archetype).split(legacy.practicalMission).join(experience.mission);
- for(const p of Object.values(PROFILES)) reply=reply.split(PROFILE_COACH_VOICE[p.id].tipPrefix).join(experience.emoji+" **FinBot:**");
- return {...result,reply:payload.mode==="chat"?`${experience.emoji} **Foco de ${experience.name}:** ${experience.focus}.\n\n${reply}\n\n**Missão prática:** ${experience.mission}`:reply,suggestions:payload.mode==="chat"?experience.suggestions:[]};
+  if (payload.diagnostic && payload.mode === "chat") {
+    const experience = personalize(payload.profileId, payload.diagnostic, payload.xp);
+    const q = (payload.message ?? "").trim().toLowerCase();
+    const phase = payload.scores
+      ? learningPlan(payload.diagnostic, {}, payload.scores).phases[0]
+      : getPhase(PROFILES[payload.profileId]?.recommendedPhaseId ?? "fase-1");
+
+    // Trata diretamente as perguntas sugeridas do perfil v2 com respostas distintas e personalizadas
+    if (q.includes("missão prática") || q.includes("missao pratica")) {
+      return {
+        provider: "finpop-engine",
+        reply: [
+          `${experience.emoji} **Plano rápido para cumprir sua Missão Prática (${experience.name}):**`,
+          "",
+          `📌 **Sua missão de hoje:** *${experience.mission}*`,
+          "",
+          "Como tirar do papel em menos de 10 minutos:",
+          `1. **Comece pequeno:** faça apenas a primeira ação concreta agora, sem esperar o momento perfeito.`,
+          `2. **Proteja seu ponto de atenção:** vigie *${experience.warning.toLowerCase()}* enquanto executa.`,
+          `3. **Marque no app:** ao concluir, marque o checklist em **Missões do Dia** e clique em **Resgatar** (+20 XP · +10 💎 e conta para sua Conquista do Multiverso!).`,
+        ].join("\n"),
+        suggestions: experience.suggestions,
+      };
+    }
+
+    if (q.includes("hábitos") || q.includes("habitos") || q.includes("transformar meu perfil")) {
+      return {
+        provider: "finpop-engine",
+        reply: [
+          `${experience.emoji} **Transformando o arquétipo ${experience.archetype} em hábito:**`,
+          "",
+          `- **Use sua força a favor:** *${experience.strength}*.`,
+          `- **Crie uma trava para seu ponto de atenção:** *${experience.warning}*.`,
+          `- **Rotina de 5 minutos/semana:** automatize a separação do dinheiro no dia em que ele cai e revise o extrato todo domingo.`,
+          `- **Próximo passo recomendado:** avance na **${phase.code} (${phase.title})** e teste o simulador de **${experience.simulator === "impulso" ? "Custo da Impulsividade" : "Poder do Tempo"}**.`,
+        ].join("\n"),
+        suggestions: experience.suggestions,
+      };
+    }
+
+    if (q.includes("melhorar meu foco") || q.includes("como trabalhar")) {
+      const secondaryMatch = experience.secondary.find((s) => q.includes(s.focus.toLowerCase()));
+      const targetFocus = secondaryMatch ? secondaryMatch.focus : experience.focus;
+      return {
+        provider: "finpop-engine",
+        reply: [
+          `${experience.emoji} **Roteiro prático para ${targetFocus} (${experience.name}):**`,
+          "",
+          `1. **Diagnóstico claro:** seu perfil **${experience.archetype}** tem como ponto forte *${experience.strength.toLowerCase()}*, mas precisa de atenção redobrada com *${experience.warning.toLowerCase()}*.`,
+          `2. **Ação imediata na Trilha:** comece pela **${phase.code} — ${phase.title}** (lições curtas de 2 minutos focadas nessa dor).`,
+          `3. **Teste com números reais:** me mande aqui seu salário ou uma compra/meta em reais (ex.: *"Ganho R$ 1.800, como divido no 50-30-20?"* ou *"Quanto R$ 300/mês viram em 10 anos?"*) para montarmos sua simulação personalizada!`,
+        ].join("\n"),
+        suggestions: experience.suggestions,
+      };
+    }
+
+    // Se for uma pergunta sobre tópico financeiro específico (50-30-20, cartão, bet, poupança, FIIs...),
+    // reaproveita o cálculo preciso do motor especialista sem duplicar a missão nem vazar texto legado.
+    const isSpecificTopic =
+      /(50-30-20|50\/30\/20|orçamento|salário|bolsa|dividir|cartão|fatura|rotativo|parcela|48h|48 horas|impulso|bet|aposta|tigrinho|pirâmide|golpe|cripto|risco|poupança|cdb|cdi|selic|tesouro|reserva|fgc|culpa|viagem|fii|dividendo|aluguel|ação|ações|etf|carteira|anos|investir|fire)/.test(
+        q,
+      );
+
+    if (!isSpecificTopic) {
+      return {
+        provider: "finpop-engine",
+        reply: [
+          `${experience.emoji} **Visão do FinBot para ${experience.name} (${experience.archetype}):**`,
+          "",
+          `- **Seu foco principal:** ${experience.focus}.`,
+          `- **Seu potencial:** ${experience.strength}.`,
+          `- **Ponto de atenção:** ${experience.warning}.`,
+          `- **Fase prioritária na Trilha:** **${phase.code} — ${phase.title}**.`,
+          `- **Missão prática de hoje:** *${experience.mission}*`,
+          "",
+          `Pode me perguntar com números reais (ex.: *"Ganho R$ 2.000, como dividir no 50-30-20?"*, *"Como sair do rotativo?"* ou *"Quanto R$ 300/mês viram em 10 anos?"*) que eu calculo na hora!`,
+        ].join("\n"),
+        suggestions: experience.suggestions,
+      };
+    }
+
+    const result = generateLegacyMentorResponse(payload);
+    let reply = result.reply;
+    const legacy = PROFILES[payload.profileId] ?? PROFILES.regina;
+    reply = reply
+      .split(legacy.character)
+      .join(experience.name)
+      .split(legacy.archetype)
+      .join(experience.archetype)
+      .split(legacy.practicalMission)
+      .join(experience.mission);
+    for (const p of Object.values(PROFILES)) {
+      reply = reply.split(PROFILE_COACH_VOICE[p.id].tipPrefix).join(`${experience.emoji} **FinBot (${experience.name}):**`);
+    }
+    return { ...result, reply, suggestions: experience.suggestions };
+  }
+
+  const result = generateLegacyMentorResponse(payload);
+  if (!payload.diagnostic) return result;
+  const experience = personalize(payload.profileId, payload.diagnostic, payload.xp);
+  let reply = result.reply;
+  const legacy = PROFILES[payload.profileId] ?? PROFILES.regina;
+  reply = reply
+    .split(legacy.character)
+    .join(experience.name)
+    .split(legacy.archetype)
+    .join(experience.archetype)
+    .split(legacy.practicalMission)
+    .join(experience.mission);
+  for (const p of Object.values(PROFILES)) {
+    reply = reply.split(PROFILE_COACH_VOICE[p.id].tipPrefix).join(`${experience.emoji} **FinBot (${experience.name}):**`);
+  }
+  return { ...result, reply, suggestions: [] };
 }

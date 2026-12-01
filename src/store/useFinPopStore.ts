@@ -172,8 +172,18 @@ export const useFinPopStore = create<FinPopState>()(
       setDemoCharacter: (id) => {
         const demo = demoDiagnostic(id);
         if (!demo) return;
-        get().setDemoProfile(demo.educationalProfile);
-        set({ diagnostic: demo.diagnostic });
+        const p = demo.educationalProfile;
+        // Evita injetar falso alerta de risco ("jordan") para personagens que não têm perfil de risco/aposta
+        const cleanAnswers: ProfileId[] = Array(7).fill(p);
+        set((s) => ({
+          answers: cleanAnswers,
+          scores: computeScores(cleanAnswers),
+          profile: p,
+          diagnostic: demo.diagnostic,
+          source: "demo",
+          hasOnboarded: true,
+          viewedProfiles: s.viewedProfiles.includes(p) ? s.viewedProfiles : [...s.viewedProfiles, p],
+        }));
       },
 
       completeLesson: (lessonId, mistakes) => {

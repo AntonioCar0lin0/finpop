@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogoMark } from "@/components/brand/Logo";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
+import { CharacterMark } from "@/components/quiz/Multiverse";
+import { personalize } from "@/lib/personalization";
 import { useFinPopStore } from "@/store/useFinPopStore";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "./nav";
@@ -12,16 +14,22 @@ import { StatsPill } from "./StatsPill";
 
 export function MobileTopBar() {
   const profile = useFinPopStore((s) => s.profile);
+  const diagnostic = useFinPopStore((s) => s.diagnostic);
   const theme = useFinPopStore((s) => s.theme);
   const toggleTheme = useFinPopStore((s) => s.toggleTheme);
+  const experience = personalize(profile, diagnostic);
   return (
     <header
       className="sticky z-30 flex items-center justify-between gap-2 border-b-2 border-line bg-background/90 px-4 py-2 backdrop-blur xl:hidden"
       style={{ top: "env(safe-area-inset-top, 0px)" }}
     >
-      <Link href="/perfil" className="flex items-center gap-2" aria-label="Meu Perfil Pop">
+      <Link href="/perfil" className="flex items-center gap-2" aria-label={`Meu Perfil Pop: ${experience.name}`}>
         <LogoMark className="h-8 w-8 md:hidden" />
-        <ProfileAvatar id={profile} size={34} />
+        {experience.character ? (
+          <CharacterMark character={experience.character} size={34} />
+        ) : (
+          <ProfileAvatar id={profile} size={34} />
+        )}
       </Link>
       <StatsPill compact />
       <button

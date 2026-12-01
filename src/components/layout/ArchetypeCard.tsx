@@ -78,23 +78,32 @@ export function ArchetypeCard() {
       </div>
 
       <div className="border-t-2 border-line px-5 py-4">
-        <p className="mb-3 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-muted">
-          <GraduationCap className="h-3.5 w-3.5 text-violet-400" /> Simular outro perfil
+        <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-muted">
+          <GraduationCap className="h-3.5 w-3.5 text-violet-500 dark:text-violet-400" /> Multiverso & IA
         </p>
-        <Link href="/perfil" className="text-sm font-bold text-violet-400">Explorar todos os personagens →</Link>
-        <Link
-          href="/perfil"
-          className="focus-ring mt-4 flex items-center justify-between rounded-xl px-1 text-xs font-extrabold uppercase tracking-wide text-violet-400 hover:text-violet-300"
-        >
-          Ver meu Perfil Pop <ChevronRight className="h-4 w-4" />
-        </Link>
-        <Link
-          href="/mentor"
-          className="focus-ring mt-2 flex items-center justify-between rounded-xl bg-pink-500/10 px-2.5 py-2 text-xs font-extrabold uppercase tracking-wide text-pink-400 hover:bg-pink-500/20"
-        >
-          <span>🤖 Tirar dúvida com Mentor IA</span>
-          <ChevronRight className="h-4 w-4" />
-        </Link>
+        <div className="flex flex-col gap-1.5">
+          <Link
+            href="/perfil"
+            className="focus-ring flex items-center justify-between rounded-xl px-2 py-1.5 text-xs font-extrabold uppercase tracking-wide text-violet-600 hover:bg-violet-500/10 dark:text-violet-400"
+          >
+            <span>Ver meu Perfil Pop</span>
+            <ChevronRight className="h-4 w-4" />
+          </Link>
+          <Link
+            href="/perfil#explorar"
+            className="focus-ring flex items-center justify-between rounded-xl px-2 py-1.5 text-xs font-extrabold uppercase tracking-wide text-muted hover:bg-surface-2 hover:text-fg"
+          >
+            <span>Simular 151 personagens</span>
+            <ChevronRight className="h-4 w-4" />
+          </Link>
+          <Link
+            href="/mentor"
+            className="focus-ring mt-1 flex items-center justify-between rounded-xl bg-pink-500/10 px-2.5 py-2 text-xs font-extrabold uppercase tracking-wide text-pink-600 hover:bg-pink-500/20 dark:text-pink-400"
+          >
+            <span>🤖 Tirar dúvida com Mentor IA</span>
+            <ChevronRight className="h-4 w-4" />
+          </Link>
+        </div>
       </div>
     </div>
   );

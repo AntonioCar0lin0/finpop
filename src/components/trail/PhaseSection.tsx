@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { useFinPopStore } from "@/store/useFinPopStore";
 import { personalize } from "@/lib/personalization";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
+import { CharacterMark } from "@/components/quiz/Multiverse";
 import { Button } from "@/components/ui/button";
 import { PROFILES } from "@/data/profiles";
 import type { LessonResult, NodeStatus, Phase, PhaseStatus, ProfileId } from "@/lib/types";
@@ -178,17 +179,30 @@ export function PhaseSection({
           })}
         </svg>
 
-        {/* Personagem-alvo da fase */}
+        {/* Personagem / ícone decorativo ao lado da fase */}
         <div
           className="pointer-events-none absolute hidden flex-col items-center gap-1.5 sm:flex"
           style={{ top: TOP_PAD + STEP_Y * 0.9, [sideRight ? "left" : "right"]: -150 } as React.CSSProperties}
           aria-hidden
         >
           <div className="animate-float">
-            {diagnostic ? <span className="text-4xl" style={{color:experience.color}}>{experience.emoji}</span> : <ProfileAvatar id={isRecommended ? userProfile : phase.target} size={80} ring={isRecommended} />}
+            {diagnostic ? (
+              isRecommended && experience.character ? (
+                <CharacterMark character={experience.character} size={76} />
+              ) : (
+                <span
+                  className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-line bg-surface text-3xl shadow-md"
+                  style={{ borderColor: `${phase.color}55` }}
+                >
+                  {phase.emoji}
+                </span>
+              )
+            ) : (
+              <ProfileAvatar id={isRecommended ? userProfile : phase.target} size={80} ring={isRecommended} />
+            )}
           </div>
           <span className="max-w-[120px] text-center text-[11px] font-extrabold uppercase tracking-wide text-muted">
-            {isRecommended ? "Você está aqui" : `Alvo: ${target.character}`}
+            {isRecommended ? "Você está aqui" : diagnostic ? phase.code : `Alvo: ${target.character}`}
           </span>
         </div>
 

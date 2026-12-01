@@ -1,10 +1,10 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { AlertTriangle, ArrowRight, Check, Eye, Lock, RotateCcw, Share2, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, Eye, Lock, RotateCcw, Share2, ShieldCheck, Target } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/components/ui/toaster";
-import { useDemoSwitch } from "@/components/layout/DemoSwitcher";
+import { useDemoCharacterSwitch, useDemoSwitch } from "@/components/layout/DemoSwitcher";
 import { getPhase } from "@/data/curriculum";
 import { getEvolution, PROFILE_LIST, PROFILES } from "@/data/profiles";
 import { hasRiskTendency, scoresToPercent } from "@/lib/placement";
@@ -51,32 +51,179 @@ export function ProfileView() {
     }
   };
 
-  const completed = useFinPopStore(s=>s.completed);
+  const completed = useFinPopStore((s) => s.completed);
   const experience = personalize(profileId, diagnostic, xp);
-  const plan = diagnostic ? learningPlan(diagnostic,completed,scores):null;
-  const nextPhase = plan?.phases.find(p=>p.lessons.some(l=>l.id===plan.active)) ?? phase;
-  const primary = CHARACTERS.find(c => c.id === diagnostic?.matches[0]?.id);
-  const setDemoCharacter = useFinPopStore(s => s.setDemoCharacter);
-  if (diagnostic) return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-extrabold">Meu Perfil Pop</h1>
-        <Link href="/diagnostico" className="card p-3 text-sm font-bold">Refazer diagnóstico</Link>
-      </header>
-      {source === "demo" && <p className="text-sm text-violet-400">Perfil simulado</p>}
-      <MultiverseResult diagnostic={diagnostic}/>
-      <section className="card p-5 space-y-3">
-        <h2 className="font-extrabold">Sua trilha de aprendizagem</h2>
-        <p>{nextPhase.emoji} {nextPhase.code}: {nextPhase.title}</p>
-        {(plan?.risk ?? risk) && <p className="text-amber-500 text-sm">Blindagem Anti-Golpe também recomendada.</p>}
-        <p className="text-sm text-muted">Nível {experience.current.level} · {experience.current.title} · {xp} XP</p>
-        <Link href="/trilha" className="font-bold text-violet-400">Continuar minha trilha →</Link>
-        <button className="block font-bold text-violet-400" onClick={async()=>{const text = "Meu match FinPop: "+(primary?.name??"Multiverso")+"! "+(primary?.tagline??""); try {if(navigator.share) await navigator.share({title:"FinPop",text}); else await navigator.clipboard.writeText(text);}catch{push({emoji:"⚠️",title:"Não foi possível compartilhar",description:"Tente novamente.",color:p.color});}}}>Compartilhar meu perfil</button>
-      </section>
-      <section className="card p-5 space-y-2" style={{borderColor:experience.color}}><h2 className="font-extrabold">Seu desenvolvimento</h2><p>Potencial: {experience.strength}</p><p>Atenção: {experience.warning}</p><p>Missão: {experience.mission}</p>{experience.evolution.map(l=><p key={l.level} className="text-sm">{xp>=l.minXp?"✓":"○"} {l.title} · {l.minXp} XP</p>)}</section>
-      <section className="card p-5"><h2 className="font-extrabold mb-3">Explore os 15 arquétipos</h2><CharacterPicker onSelect={setDemoCharacter}/></section>
-    </div>
-  );
+  const plan = diagnostic ? learningPlan(diagnostic, completed, scores) : null;
+  const nextPhase = plan?.phases.find((ph) => ph.lessons.some((l) => l.id === plan.active)) ?? plan?.phases[0] ?? phase;
+  const primary = CHARACTERS.find((c) => c.id === diagnostic?.matches[0]?.id);
+  const switchCharacter = useDemoCharacterSwitch();
+
+  const selectCharacterAndScroll = (id: string) => {
+    switchCharacter(id);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  if (diagnostic)
+    return (
+      <div className="flex flex-col gap-6">
+        <header className="flex items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow">Meu Perfil Pop</p>
+            <h1 className="text-2xl font-extrabold sm:text-3xl">
+              {name ? `${name}, você é` : "Você é"} {experience.name}
+            </h1>
+          </div>
+          <Link
+            href="/diagnostico"
+            className="focus-ring flex shrink-0 items-center gap-1.5 rounded-xl border-2 border-b-4 border-line bg-surface px-3 py-2 text-xs font-extrabold uppercase text-muted hover:bg-surface-2 hover:text-fg"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Refazer diagnóstico</span>
+            <span className="sm:hidden">Refazer</span>
+          </Link>
+        </header>
+
+        {source === "demo" && (
+          <p className="flex items-center gap-2 rounded-xl bg-violet-500/10 px-3 py-2 text-xs font-bold text-violet-600 dark:text-violet-400">
+            <Eye className="h-4 w-4 shrink-0" /> Perfil simulado pelo Modo Apresentação Acadêmica
+          </p>
+        )}
+
+        <MultiverseResult diagnostic={diagnostic} />
+
+        {/* ── Trilha recomendada + compartilhamento ── */}
+        <section className="card flex flex-col gap-4 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-extrabold">Sua trilha de aprendizagem</h2>
+              <p className="text-xs font-semibold text-muted">
+                Nível {experience.current.level} · {experience.current.title} · {xp} XP
+              </p>
+            </div>
+            <button
+              type="button"
+              className="focus-ring inline-flex items-center gap-2 rounded-xl border-2 border-b-4 border-line bg-surface px-3.5 py-2 text-xs font-extrabold uppercase tracking-wide text-fg hover:bg-surface-2 active:translate-y-0.5 active:border-b-2"
+              onClick={async () => {
+                const text = `Meu match FinPop: ${primary?.name ?? "Multiverso"} (${experience.archetype})! ${primary?.tagline ?? ""}`;
+                try {
+                  if (navigator.share) {
+                    await navigator.share({ title: "Meu Perfil Pop · FinPop", text });
+                    return;
+                  }
+                  await navigator.clipboard.writeText(text);
+                  push({
+                    emoji: "📋",
+                    title: "Copiado!",
+                    description: "Cole nos stories ou no grupo da turma.",
+                    color: experience.color,
+                  });
+                } catch {
+                  push({
+                    emoji: "⚠️",
+                    title: "Não foi possível compartilhar",
+                    description: "Tente novamente.",
+                    color: experience.color,
+                  });
+                }
+              }}
+            >
+              <Share2 className="h-4 w-4" /> Compartilhar perfil
+            </button>
+          </div>
+
+          <div className="rounded-xl p-3.5" style={{ background: `${nextPhase.color}18` }}>
+            <p className="text-[11px] font-extrabold uppercase tracking-wider" style={{ color: nextPhase.color }}>
+              Próxima fase priorizada para você
+            </p>
+            <p className="mt-1 text-sm font-extrabold">
+              {nextPhase.emoji} {nextPhase.code}: {nextPhase.title}
+            </p>
+          </div>
+
+          {(plan?.risk ?? risk) && (
+            <div className="flex gap-2 rounded-xl border-2 border-amber-500/50 bg-amber-500/10 p-3 text-xs font-semibold">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
+              Tendência a risco detectada: a Blindagem Anti-Golpe (Fase 2.5) foi priorizada na sua trilha!
+            </div>
+          )}
+
+          <Link
+            href="/trilha"
+            className="focus-ring flex h-12 w-full items-center justify-center gap-2 rounded-2xl border-b-4 text-sm font-extrabold uppercase tracking-wide text-white hover:brightness-110 active:translate-y-1 active:border-b-0"
+            style={{ background: experience.theme.color, borderColor: experience.theme.secondary }}
+          >
+            Continuar minha trilha <ArrowRight className="h-4 w-4" />
+          </Link>
+        </section>
+
+        {/* ── Seu desenvolvimento + Evolução ── */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <section className="card p-5">
+            <h3 className="mb-2 flex items-center gap-2 text-base font-extrabold">
+              <ShieldCheck className="h-5 w-5 text-emerald-500" /> Potencial
+            </h3>
+            <p className="text-sm font-semibold text-muted">{experience.strength}</p>
+          </section>
+          <section className="card p-5">
+            <h3 className="mb-2 flex items-center gap-2 text-base font-extrabold">
+              <AlertTriangle className="h-5 w-5 text-rose-500" /> Ponto de atenção
+            </h3>
+            <p className="text-sm font-semibold text-muted">{experience.warning}</p>
+          </section>
+        </div>
+
+        <section className="card p-5" style={{ borderColor: `${experience.color}55` }}>
+          <h3 className="flex items-center gap-2 text-base font-extrabold">
+            <Target className="h-5 w-5 text-amber-500" /> Missão prática do seu arquétipo
+          </h3>
+          <p className="mt-1.5 text-sm font-semibold">{experience.mission}</p>
+
+          <h3 className="mt-5 text-base font-extrabold">Evolução do arquétipo</h3>
+          <p className="text-xs text-muted">Ganhe XP nas lições para evoluir seu perfil.</p>
+          <ol className="mt-4 grid gap-3 sm:grid-cols-3">
+            {experience.evolution.map((lvl) => {
+              const reached = xp >= lvl.minXp;
+              const current = experience.current.level === lvl.level;
+              return (
+                <li
+                  key={lvl.level}
+                  className={cn(
+                    "relative rounded-2xl border-2 border-b-4 p-4",
+                    current ? "" : reached ? "border-line" : "border-dashed border-line opacity-70",
+                  )}
+                  style={current ? { borderColor: experience.color, background: `${experience.color}12` } : undefined}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-extrabold uppercase tracking-wider" style={{ color: reached ? experience.color : undefined }}>
+                      Nível {lvl.level}
+                    </span>
+                    {reached ? (
+                      <Check className="h-4 w-4" style={{ color: experience.color }} strokeWidth={3} />
+                    ) : (
+                      <Lock className="h-4 w-4 text-subtle" />
+                    )}
+                  </div>
+                  <p className="mt-2 text-sm font-extrabold leading-snug">{lvl.title}</p>
+                  <p className="mt-1 text-xs font-bold tabular-nums text-muted">{lvl.minXp} XP</p>
+                  {current && (
+                    <span
+                      className="absolute -top-2.5 right-3 rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase text-white"
+                      style={{ background: experience.color }}
+                    >
+                      Você
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        <section id="explorar" className="card scroll-mt-24 p-5">
+          <h2 className="mb-3 text-base font-extrabold">Explore os 15 arquétipos e 151 personagens</h2>
+          <CharacterPicker activeId={primary?.id} onSelect={selectCharacterAndScroll} />
+        </section>
+      </div>
+    );
 
   return (
     <div className="flex flex-col gap-6">
@@ -101,7 +248,6 @@ export function ProfileView() {
       )}
 
       {/* ── Card estilo Spotify Wrapped ── */}
-      {diagnostic && <MultiverseResult diagnostic={diagnostic} />}
       <motion.section
         key={profileId}
         initial={{ opacity: 0, y: 20, rotate: -1 }}
@@ -263,11 +409,10 @@ export function ProfileView() {
         </ol>
       </section>
 
-      {/* ── Os 5 arquétipos ── */}
-      <section>
+      {/* ── Explorar catálogo ── */}
+      <section id="explorar" className="scroll-mt-24">
         <h3 className="mb-3 text-base font-extrabold">Explore o catálogo de personagens</h3>
-        <CharacterPicker onSelect={setDemoCharacter}/>
-
+        <CharacterPicker onSelect={selectCharacterAndScroll} />
       </section>
     </div>
   );

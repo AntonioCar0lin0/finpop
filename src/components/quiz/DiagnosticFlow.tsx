@@ -5,9 +5,11 @@ import { AlertTriangle, ArrowLeft, ArrowRight, GraduationCap, Sparkles, X } from
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CharacterPicker, MultiverseQuestions, MultiverseResult } from "./Multiverse";
+import { AXES_LABELS, CharacterPicker, MultiverseQuestions, MultiverseResult } from "./Multiverse";
+import { AXES } from "@/data/archetypes-v2";
 import { learningPlan } from "@/lib/learning-plan";
-import { createDiagnostic, type Preferences } from "@/lib/diagnostic-v2";
+import { personalize } from "@/lib/personalization";
+import { createDiagnostic, type Diagnostic, type Preferences } from "@/lib/diagnostic-v2";
 import { Logo } from "@/components/brand/Logo";
 import { PopRadar } from "@/components/profile/PopRadar";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
@@ -37,6 +39,7 @@ export function DiagnosticFlow() {
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState<(ProfileId | null)[]>(() => QUIZ.map(() => null));
   const [winner, setWinner] = useState<ProfileId | null>(null);
+  const [pendingDiagnostic, setPendingDiagnostic] = useState<Diagnostic | null>(null);
 
   const start = () => {
     setName(name);
@@ -59,12 +62,21 @@ export function DiagnosticFlow() {
     }, 320);
   };
 
+  const finishTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (finishTimer.current) clearTimeout(finishTimer.current);
+  }, []);
+
   const finish = (choices: number[], preferences: Preferences) => {
     const final = answers as ProfileId[];
     const diagnostic = createDiagnostic(final, choices, preferences);
+    setPendingDiagnostic(diagnostic);
     setStep("analyzing");
-    setWinner(completeQuiz(final, diagnostic));
-    setStep("result");
+    if (finishTimer.current) clearTimeout(finishTimer.current);
+    finishTimer.current = setTimeout(() => {
+      setWinner(completeQuiz(final, diagnostic));
+      setStep("result");
+    }, 1800);
   };
 
   return (
@@ -96,7 +108,9 @@ export function DiagnosticFlow() {
             />
           )}
           {step === "culture" && <MultiverseQuestions key="culture" onFinish={finish} onBack={() => setStep("quiz")} />}
-          {step === "analyzing" && <Analyzing key="analyzing" answers={answers as ProfileId[]} />}
+          {step === "analyzing" && (
+            <Analyzing key="analyzing" answers={answers as ProfileId[]} diagnostic={pendingDiagnostic} />
+          )}
           {step === "result" && winner && <Result key="result" winner={winner} answers={answers as ProfileId[]} />}
         </AnimatePresence>
       </div>
@@ -299,8 +313,9 @@ function Quiz({
 }
 
 // ── Analisando ───────────────────────────────────────────────
-function Analyzing({ answers }: { answers: ProfileId[] }) {
+function Analyzing({ answers, diagnostic }: { answers: ProfileId[]; diagnostic: Diagnostic | null }) {
   const pct = scoresToPercent(computeScores(answers));
+  const axisColors = ["#EC4899", "#3B82F6", "#F59E0B", "#10B981", "#8B5CF6"];
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.96 }}
@@ -309,28 +324,48 @@ function Analyzing({ answers }: { answers: ProfileId[] }) {
       className="flex flex-1 flex-col items-center justify-center gap-8 py-10 text-center"
     >
       <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 2.4, ease: "linear" }}>
-        <Sparkles className="h-14 w-14 text-violet-400" />
+        <Sparkles className="h-14 w-14 text-violet-500 dark:text-violet-400" />
       </motion.div>
       <div>
         <h2 className="text-2xl font-extrabold">Analisando seus padrões...</h2>
-        <p className="mt-1 text-sm text-muted">Cruzando suas respostas com os 15 arquétipos pop</p>
+        <p className="mt-1 text-sm text-muted">
+          Cruzando suas respostas nos 5 eixos com 15 arquétipos e 151 personagens pop
+        </p>
       </div>
       <div className="w-full max-w-sm space-y-3">
-        {PROFILE_IDS.map((id, i) => (
-          <div key={id} className="flex items-center gap-3">
-            <ProfileAvatar id={id} size={30} />
-            <div className="h-3 flex-1 overflow-hidden rounded-full bg-surface-2">
-              <motion.div
-                className="h-full rounded-full"
-                style={{ background: PROFILES[id].color }}
-                initial={{ width: 0 }}
-                animate={{ width: `${Math.max(pct[id], 3)}%` }}
-                transition={{ delay: 0.2 + i * 0.25, duration: 0.8, ease: "easeOut" }}
-              />
-            </div>
-            <span className="w-10 text-right text-xs font-extrabold tabular-nums text-muted">{pct[id]}%</span>
-          </div>
-        ))}
+        {diagnostic
+          ? AXES.map((axis, i) => (
+              <div key={axis} className="flex items-center gap-3">
+                <span className="w-28 text-left text-xs font-extrabold text-muted">{AXES_LABELS[i]}</span>
+                <div className="h-3 flex-1 overflow-hidden rounded-full bg-surface-2">
+                  <motion.div
+                    className="h-full rounded-full"
+                    style={{ background: axisColors[i] }}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.max(diagnostic.scores[axis], 5)}%` }}
+                    transition={{ delay: 0.15 + i * 0.2, duration: 0.7, ease: "easeOut" }}
+                  />
+                </div>
+                <span className="w-10 text-right text-xs font-extrabold tabular-nums text-muted">
+                  {diagnostic.scores[axis]}
+                </span>
+              </div>
+            ))
+          : PROFILE_IDS.map((id, i) => (
+              <div key={id} className="flex items-center gap-3">
+                <ProfileAvatar id={id} size={30} />
+                <div className="h-3 flex-1 overflow-hidden rounded-full bg-surface-2">
+                  <motion.div
+                    className="h-full rounded-full"
+                    style={{ background: PROFILES[id].color }}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.max(pct[id], 3)}%` }}
+                    transition={{ delay: 0.2 + i * 0.25, duration: 0.8, ease: "easeOut" }}
+                  />
+                </div>
+                <span className="w-10 text-right text-xs font-extrabold tabular-nums text-muted">{pct[id]}%</span>
+              </div>
+            ))}
       </div>
     </motion.div>
   );
@@ -340,16 +375,20 @@ function Analyzing({ answers }: { answers: ProfileId[] }) {
 function Result({ winner, answers }: { winner: ProfileId; answers: ProfileId[] }) {
   const diagnostic = useFinPopStore((s) => s.diagnostic);
   const p = PROFILES[winner];
+  const experience = personalize(winner, diagnostic);
   const scores = computeScores(answers);
-  const completed = useFinPopStore(s=>s.completed);
-  const plan = diagnostic ? learningPlan(diagnostic,completed,scores):null;
-  const phase = plan?.phases.find(p=>p.lessons.some(l=>l.id===plan.active)) ?? getPhase(p.recommendedPhaseId);
+  const completed = useFinPopStore((s) => s.completed);
+  const plan = diagnostic ? learningPlan(diagnostic, completed, scores) : null;
+  const phase = plan?.phases.find((ph) => ph.lessons.some((l) => l.id === plan.active)) ?? getPhase(p.recommendedPhaseId);
   const risk = plan?.risk ?? hasRiskTendency(pickWinner(scores), scores);
 
   useEffect(() => {
-    const t = setTimeout(() => celebrate([p.gradient[0], p.gradient[1], "#ffffff", "#F59E0B"]), 350);
+    const t = setTimeout(
+      () => celebrate([experience.theme.color, experience.theme.secondary, "#ffffff", "#F59E0B"]),
+      350,
+    );
     return () => clearTimeout(t);
-  }, [p]);
+  }, [experience.theme.color, experience.theme.secondary]);
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center py-10 text-center">
@@ -368,17 +407,16 @@ function Result({ winner, answers }: { winner: ProfileId; answers: ProfileId[] }
           {risk && (
             <div className="mt-3 flex gap-2 rounded-xl border-2 border-amber-500/50 bg-amber-500/10 p-3 text-xs font-semibold">
               <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
-              Detectamos tendência a risco/apostas em pelo menos 1 resposta. Recomendamos passar pela Blindagem Anti-Golpe (Fase 2.5)!
+              Detectamos tendência a risco/apostas no seu diagnóstico. A Blindagem Anti-Golpe (Fase 2.5) foi priorizada para você!
             </div>
           )}
         </div>
-
       </div>
 
       <Link
         href="/trilha"
         className="focus-ring mt-8 flex h-[52px] w-full max-w-sm items-center justify-center gap-2 rounded-2xl border-b-4 text-[15px] font-extrabold uppercase tracking-wide text-white hover:brightness-110 active:translate-y-1 active:border-b-0"
-        style={{ background: p.color, borderColor: p.colorDark }}
+        style={{ background: experience.theme.color, borderColor: experience.theme.secondary }}
       >
         Começar minha trilha <ArrowRight className="h-5 w-5" />
       </Link>

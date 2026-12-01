@@ -114,7 +114,9 @@ export function AchievementsView() {
                     </span>
                   </div>
                   <ProgressBar value={(v / m.target) * 100} color={complete ? "#F59E0B" : "#8B5CF6"} height={12} label={m.title} />
-                  <p className="mt-1 text-[11px] font-bold text-amber-500">Recompensa: {m.reward} (+30 XP · +50 💎)</p>
+                  <p className="mt-1 text-[11px] font-bold text-amber-600 dark:text-amber-500">
+                    Recompensa: {m.reward.includes("FinCoins") ? `${m.reward} · +30 XP` : `${m.reward} · +30 XP · +50 💎`}
+                  </p>
                 </div>
                 {complete && !claimed && (
                   <motion.button
@@ -188,7 +190,19 @@ export function AchievementsView() {
         {[...ARCHETYPE_ACHIEVEMENTS].sort((a,b)=>Number(b.archetype===experience.id)-Number(a.archetype===experience.id)).map(a=>{
           const done=a.lessons.filter(id=>state.completed[id]).length;
           const count=Math.min(a.missions,state.archetypeMissionCounts?.[a.archetype]??0);
-          return <div key={a.id} className="rounded-xl border border-line p-3"><p className="font-bold">{unlocked.has(a.id)?"🏆":"🔒"} {a.title} · {ARCHETYPES.find(x=>x[0]===a.archetype)?.[1]}</p><p className="text-xs text-muted">{a.lessons.map(id=>ALL_LESSONS.find(l=>l.id===id)?.title??id).join(" + ")}</p><p className="text-sm">Lições {done}/2 · Missões {count}/{a.missions}</p><ProgressBar value={(done+count)/5*100} color={experience.color} height={8} label={a.title}/></div>;
+          const totalSteps = a.lessons.length + a.missions;
+          return (
+            <div key={a.id} className="rounded-xl border border-line p-3">
+              <p className="font-bold">
+                {unlocked.has(a.id) ? "🏆" : "🔒"} {a.title} · {ARCHETYPES.find((x) => x[0] === a.archetype)?.[1]}
+              </p>
+              <p className="text-xs text-muted">{a.lessons.map((id) => ALL_LESSONS.find((l) => l.id === id)?.title ?? id).join(" + ")}</p>
+              <p className="mt-1 text-sm">
+                Lições {done}/{a.lessons.length} · Missões {count}/{a.missions}
+              </p>
+              <ProgressBar value={((done + count) / totalSteps) * 100} color={experience.color} height={8} label={a.title} />
+            </div>
+          );
         })}
       </section>
       {/* ── Ranking ── */}

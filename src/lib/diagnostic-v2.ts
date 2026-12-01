@@ -59,12 +59,14 @@ export function createDiagnostic(answers:ProfileId[], selections:number[],prefer
  const motive=(m:Motivation)=>selections.length?100*(motivations[m]??0)/highest:50;
  const archetypes=ARCHETYPES.map(a=>({id:a[0],affinity:Math.round(.75*similarity(scores,vector(a[3]))+.25*motive(a[2]))})).sort((a,b)=>b.affinity-a.affinity);
  const byId=new Map(archetypes.map(a=>[a.id,a.affinity]));
- const matches=CHARACTERS.filter(c=>!(preferences.ageRange==="13–17"&&c.archetype==="gambler")).map(c=>{
+ const scored=CHARACTERS.filter(c=>!(preferences.ageRange==="13–17"&&c.archetype==="gambler")).map(c=>{
  const behavior=similarity(scores,c.traits);
  const culture=preferences.universes.length||preferences.media.length?(preferences.universes.includes(c.universe)?100:preferences.media.includes(c.media)?50:0):50;
  const motivation=Math.max(byId.get(c.archetype)??0,...c.secondary.map(id=>(byId.get(id)??0)*.9));
  return {id:c.id,behavior:Math.round(behavior),compatibility:Math.round(.55*behavior+.2*motivation+.2*culture+.05*ageScore(preferences.ageRange,c.age))};
- }).filter(c=>c.behavior>=60).sort((a,b)=>b.compatibility-a.compatibility||a.id.localeCompare(b.id));
+ }).sort((a,b)=>b.compatibility-a.compatibility||a.id.localeCompare(b.id));
+ const filtered=scored.filter(c=>c.behavior>=60);
+ const matches=filtered.length>0?filtered:scored;
  const top=archetypes.slice(0,4), total=top.reduce((s,a)=>s+a.affinity,0)||1;
  let remaining=100;
  return {version:2,scores,motivations,preferences,matches:matches.slice(0,10),archetypes:top.map((a,i)=>{
